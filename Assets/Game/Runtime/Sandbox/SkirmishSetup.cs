@@ -30,13 +30,16 @@ namespace Game
         {
             CombatRules.Table = damageTable;
             FeedbackConfig.Active = feedback;
-            Visibility.Current = new AlwaysVisible();
+            var fog = GetComponent<FogOfWar>();
+            if (fog == null) fog = gameObject.AddComponent<FogOfWar>();
+            fog.Map = new Rect(0, 0, 200, 200);
             Builder.MapBounds = new Rect(0, 0, 200, 200);
             if (surface != null) surface.BuildNavMesh();
 
             foreach (var c in ClusterCenters) SpawnCluster(c);
             SetupTeam(0, team0Base);
             SetupTeam(1, team1Base);
+            fog.Refresh(); // bases are in sight from the first frame
         }
 
         void SetupTeam(int team, Vector3 basePos)
