@@ -10,6 +10,8 @@ namespace Game
         public SelectionController selection;
         public Camera cam;
 
+        /// <summary>F unfolds selected mobile HQs (D is taken by camera panning).</summary>
+        public const Key DeployKey = Key.F;
         public const float AirSpacing = 3f;
         public const float GroundGap = 0.8f;
 
@@ -23,9 +25,20 @@ namespace Game
         {
             var mouse = Mouse.current;
             if (mouse == null || cam == null || selection == null) return;
+            var kb = Keyboard.current;
+            if (kb != null && kb[DeployKey].wasPressedThisFrame) DeploySelected();
             if (!mouse.rightButton.wasPressedThisFrame || selection.Selection.Items.Count == 0) return;
             if (!Physics.Raycast(cam.ScreenPointToRay(mouse.position.ReadValue()), out var hit, 500f)) return;
             OnRightClick(hit);
+        }
+
+        void DeploySelected()
+        {
+            foreach (var u in new List<Unit>(selection.Selection.Items))
+            {
+                var d = u != null ? u.GetComponent<Deployer>() : null;
+                if (d != null) d.TryDeploy();
+            }
         }
 
         protected virtual void OnRightClick(RaycastHit hit)

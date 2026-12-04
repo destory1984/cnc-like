@@ -22,6 +22,7 @@ namespace Game
             var u = go.AddComponent<Unit>();
             u.Init(def, team);
             if (def is HarvesterDef) go.AddComponent<Harvester>();
+            if (def is DeployableDef) go.AddComponent<Deployer>();
             go.AddComponent<HitFlash>().Bind(u);
             go.AddComponent<HealthBar>().Bind(u);
             if (def.weapon != null)
