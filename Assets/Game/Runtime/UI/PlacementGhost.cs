@@ -39,6 +39,20 @@ namespace Game
             InputGate.PlacementActive = true;
         }
 
+        /// <summary>Tries to place the chosen building at the spot; plays the place or deny cue.</summary>
+        public bool TryPlaceAt(Vector3 spot)
+        {
+            if (def == null) return false;
+            if (Builder.TryPlace(LocalTeam, def, spot, out _))
+            {
+                UiSound.Play(UiCue.Place);
+                Cancel();
+                return true;
+            }
+            UiSound.Play(UiCue.Deny);
+            return false;
+        }
+
         public void Cancel()
         {
             def = null;
@@ -69,7 +83,7 @@ namespace Game
 
             if (mouse.leftButton.wasPressedThisFrame && !InputGate.OverSidebar(mp) && !InputGate.OverPanels(mp))
             {
-                if (Builder.TryPlace(LocalTeam, def, spot, out _)) Cancel();
+                TryPlaceAt(spot);
             }
         }
 

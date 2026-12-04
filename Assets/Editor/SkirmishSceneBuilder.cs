@@ -34,6 +34,7 @@ namespace Game.EditorTools
             minimap.camCtl = cam.GetComponent<RtsCameraController>();
             minimap.selection = sel;
             game.AddComponent<InfoPanel>().selection = sel;
+            cam.gameObject.AddComponent<UiSound>();
 
             var ghost = game.AddComponent<PlacementGhost>();
             ghost.cam = cam;

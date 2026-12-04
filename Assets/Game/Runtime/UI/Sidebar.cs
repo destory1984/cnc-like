@@ -13,6 +13,7 @@ namespace Game
         const float RollSeconds = 0.4f;
         const float FlashSeconds = 0.3f;
         const float PressSeconds = 0.1f;
+        const float DenySeconds = 0.15f;
 
         public int LocalTeam = 0;
         public PlacementGhost ghost;
@@ -29,6 +30,7 @@ namespace Game
         float rollT = 1f;
         float flashLeft;
         readonly Dictionary<Object, float> pressedAt = new Dictionary<Object, float>();
+        readonly Dictionary<Object, float> deniedAt = new Dictionary<Object, float>();
         GUIStyle label, small, button;
 
         void OnEnable()
@@ -47,6 +49,7 @@ namespace Game
         {
             if (team != LocalTeam) return;
             flashLeft = FlashSeconds;
+            UiSound.Play(UiCue.Coin);
             FloatingText.Spawn($"+{amount}", pos + Vector3.up * 4f, new Color(1f, 0.85f, 0.2f));
         }
 
@@ -82,7 +85,7 @@ namespace Game
             for (int i = 0; i < TabNames.Length; i++)
             {
                 var r = new Rect(x + 8 + i * 51, y, 49, 24);
-                if (Clicked(r, 0)) tab = i;
+                if (Clicked(r, 0)) { tab = i; UiSound.Play(UiCue.Click); }
                 DrawButton(r, TabNames[i], tab == i, true, 0f, false);
             }
             y += 32f;
@@ -118,17 +121,13 @@ namespace Game
                     var cs = site.GetComponent<ConstructionSite>();
                     if (cs != null) progress = cs.Progress.Fraction;
                 }
-                if (can == PlacementResult.Ok && Clicked(r, 0))
-                {
-                    pressedAt[b] = Time.unscaledTime;
-                    if (ghost != null) ghost.Begin(b);
-                }
-                if (building && Clicked(r, 1) && Builder.CancelSite(LocalTeam)) pressedAt[b] = Time.unscaledTime;
+                if (Clicked(r, 0)) PressBuilding(b);
+                if (building && Clicked(r, 1) && Builder.CancelSite(LocalTeam)) Accept(b);
                 string text = $"{b.displayName}  ${b.cost}";
                 if (building) text += "\n  right click: cancel";
                 if (can == PlacementResult.MissingRequirement) text += "\n  needs " + Names(b.requires);
                 else if (can == PlacementResult.Busy && !building) text += "\n  busy";
-                DrawButton(r, text, ghost != null && ghost.Current == b, can == PlacementResult.Ok || building, progress, Pressed(b));
+                DrawButton(r, text, ghost != null && ghost.Current == b, can == PlacementResult.Ok || building, progress, Pressed(b), IsDenied(b));
                 y += 38f;
             }
         }
@@ -142,13 +141,44 @@ namespace Game
                 var r = new Rect(x + 8, y, Width - 16, 34);
                 bool available = Production.Available(LocalTeam, u);
                 var (queued, progress) = Production.Status(LocalTeam, u);
-                if (available && Clicked(r, 0) && Production.TryQueue(LocalTeam, u)) pressedAt[u] = Time.unscaledTime;
-                if (Clicked(r, 1) && Production.CancelLast(LocalTeam, u)) pressedAt[u] = Time.unscaledTime;
+                if (Clicked(r, 0)) PressUnit(u);
+                if (Clicked(r, 1) && Production.CancelLast(LocalTeam, u)) Accept(u);
                 string text = $"{u.displayName}  ${u.cost}" + (queued > 0 ? $"   x{queued}" : "");
-                DrawButton(r, text, false, available, progress, Pressed(u));
+                DrawButton(r, text, false, available, progress, Pressed(u), IsDenied(u));
                 y += 38f;
             }
             GUI.Label(new Rect(x + 8, y, Width - 16, 32), "Left click: queue\nRight click: cancel (refund)", small);
+        }
+
+        /// <summary>Left click on a building button: starts placement, or refuses with a red flash and a low tone.</summary>
+        public bool PressBuilding(BuildingDef b)
+        {
+            if (b == null || Builder.CanStart(LocalTeam, b) != PlacementResult.Ok) { Deny(b); return false; }
+            if (ghost != null) ghost.Begin(b);
+            Accept(b);
+            return true;
+        }
+
+        /// <summary>Left click on a unit button: queues it, or refuses with a red flash and a low tone.</summary>
+        public bool PressUnit(UnitDef u)
+        {
+            if (u == null || !Production.Available(LocalTeam, u) || !Production.TryQueue(LocalTeam, u)) { Deny(u); return false; }
+            Accept(u);
+            return true;
+        }
+
+        public bool IsDenied(Object key) => key != null && deniedAt.TryGetValue(key, out var t) && Time.unscaledTime - t < DenySeconds;
+
+        void Accept(Object key)
+        {
+            pressedAt[key] = Time.unscaledTime;
+            UiSound.Play(UiCue.Click);
+        }
+
+        void Deny(Object key)
+        {
+            if (key != null) deniedAt[key] = Time.unscaledTime;
+            UiSound.Play(UiCue.Deny);
         }
 
         bool Pressed(Object key) => pressedAt.TryGetValue(key, out var t) && Time.unscaledTime - t < PressSeconds;
@@ -168,9 +198,10 @@ namespace Game
             return true;
         }
 
-        void DrawButton(Rect r, string text, bool active, bool enabled, float progress, bool pressed)
+        void DrawButton(Rect r, string text, bool active, bool enabled, float progress, bool pressed, bool denied = false)
         {
-            Color bg = pressed ? new Color(1f, 0.85f, 0.3f)
+            Color bg = denied ? new Color(0.85f, 0.2f, 0.18f)
+                : pressed ? new Color(1f, 0.85f, 0.3f)
                 : active ? new Color(0.25f, 0.45f, 0.75f)
                 : enabled ? new Color(0.22f, 0.25f, 0.28f) : new Color(0.14f, 0.15f, 0.16f);
             GUI.color = bg;
