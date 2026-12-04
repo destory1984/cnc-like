@@ -101,5 +101,15 @@ namespace Game.Tests
                 foreach (var go in objs) Object.DestroyImmediate(go);
             }
         }
+    
+        [TestCase(0, UnityEngine.InputSystem.Key.Digit0, UnityEngine.InputSystem.Key.Numpad0)]
+        [TestCase(1, UnityEngine.InputSystem.Key.Digit1, UnityEngine.InputSystem.Key.Numpad1)]
+        [TestCase(5, UnityEngine.InputSystem.Key.Digit5, UnityEngine.InputSystem.Key.Numpad5)]
+        [TestCase(9, UnityEngine.InputSystem.Key.Digit9, UnityEngine.InputSystem.Key.Numpad9)]
+        public void Group_slot_maps_to_number_keys(int slot, UnityEngine.InputSystem.Key digit, UnityEngine.InputSystem.Key numpad)
+        {
+            Assert.AreEqual(digit, SelectionController.DigitKey(slot));
+            Assert.AreEqual(numpad, SelectionController.NumpadKey(slot));
+        }
     }
 }

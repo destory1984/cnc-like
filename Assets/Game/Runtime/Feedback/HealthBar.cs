@@ -12,6 +12,9 @@ namespace Game
         const float Height = 0.2f;
         const float TrailSeconds = 0.4f;
 
+        static readonly System.Collections.Generic.Dictionary<Color, Material> Materials =
+            new System.Collections.Generic.Dictionary<Color, Material>();
+
         Unit unit;
         float Width = BaseWidth;
         Transform fill, trail, root;
@@ -44,11 +47,18 @@ namespace Game
             q.transform.SetParent(root, false);
             q.transform.localPosition = new Vector3(0f, 0f, z);
             q.transform.localScale = new Vector3(Width, Height, 1f);
-            var m = new Material(Shader.Find("Universal Render Pipeline/Unlit"));
-            m.SetColor("_BaseColor", c);
-            q.GetComponent<Renderer>().sharedMaterial = m;
+            q.GetComponent<Renderer>().sharedMaterial = SharedMaterial(c);
             q.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             return q.transform;
+        }
+
+        static Material SharedMaterial(Color c)
+        {
+            if (Materials.TryGetValue(c, out var m) && m != null) return m;
+            m = new Material(Shader.Find("Universal Render Pipeline/Unlit")) { name = "HealthBar" };
+            m.SetColor("_BaseColor", c);
+            Materials[c] = m;
+            return m;
         }
 
         void LateUpdate()

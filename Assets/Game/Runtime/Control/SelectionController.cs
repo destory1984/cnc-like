@@ -17,6 +17,16 @@ namespace Game
         bool dragging;
         Texture2D boxTex;
 
+        // The Input System enum orders the number row as Digit1..Digit9, Digit0, so map explicitly.
+        static readonly Key[] DigitKeys =
+            { Key.Digit0, Key.Digit1, Key.Digit2, Key.Digit3, Key.Digit4, Key.Digit5, Key.Digit6, Key.Digit7, Key.Digit8, Key.Digit9 };
+        static readonly Key[] NumpadKeys =
+            { Key.Numpad0, Key.Numpad1, Key.Numpad2, Key.Numpad3, Key.Numpad4, Key.Numpad5, Key.Numpad6, Key.Numpad7, Key.Numpad8, Key.Numpad9 };
+        static readonly Dictionary<int, Material> RingMaterials = new Dictionary<int, Material>();
+
+        public static Key DigitKey(int slot) => DigitKeys[slot];
+        public static Key NumpadKey(int slot) => NumpadKeys[slot];
+
         public static bool IsSelectable(Unit u, int localTeam) => IsAlive(u) && u.Team == localTeam;
 
         static bool IsAlive(Unit u) => u != null && u.Health != null && !u.Health.IsDead;
@@ -83,8 +93,7 @@ namespace Game
             bool ctrl = kb.ctrlKey.isPressed;
             for (int i = 0; i < SelectionSet<Unit>.GroupCount; i++)
             {
-                var key = kb[Key.Digit0 + i];
-                if (!key.wasPressedThisFrame) continue;
+                if (!kb[DigitKey(i)].wasPressedThisFrame && !kb[NumpadKey(i)].wasPressedThisFrame) continue;
                 if (ctrl) Selection.SaveGroup(i);
                 else Selection.RecallGroup(i);
             }
@@ -118,8 +127,12 @@ namespace Game
             ring.transform.SetParent(u.transform, false);
             ring.transform.localPosition = new Vector3(0f, u.IsAir ? -u.Def.flyHeight + 0.05f : 0.05f, 0f);
             ring.transform.localScale = new Vector3(r, 0.01f, r);
-            var mat = new Material(PlaceholderVisualFactory.MaterialFor(u.Team)) { name = "Ring" };
-            mat.SetColor("_BaseColor", Color.Lerp(TeamColors.For(u.Team), Color.white, 0.5f));
+            if (!RingMaterials.TryGetValue(u.Team, out var mat) || mat == null)
+            {
+                mat = new Material(PlaceholderVisualFactory.MaterialFor(u.Team)) { name = $"Ring{u.Team}" };
+                mat.SetColor("_BaseColor", Color.Lerp(TeamColors.For(u.Team), Color.white, 0.5f));
+                RingMaterials[u.Team] = mat;
+            }
             ring.GetComponent<Renderer>().sharedMaterial = mat;
             return ring;
         }

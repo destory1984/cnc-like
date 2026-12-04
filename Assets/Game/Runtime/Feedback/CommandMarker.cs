@@ -8,6 +8,9 @@ namespace Game
         public const float MoveSeconds = 0.5f;
         public const float AttackSeconds = 0.6f;
 
+        static readonly System.Collections.Generic.Dictionary<Color, Material> Materials =
+            new System.Collections.Generic.Dictionary<Color, Material>();
+
         float life, left, startScale;
         Transform follow;
 
@@ -23,8 +26,12 @@ namespace Game
             Destroy(go.GetComponent<Collider>());
             go.transform.position = new Vector3(pos.x, 0.06f, pos.z);
             go.transform.localScale = new Vector3(scale, 0.01f, scale);
-            var m = new Material(Shader.Find("Universal Render Pipeline/Unlit"));
-            m.SetColor("_BaseColor", c);
+            if (!Materials.TryGetValue(c, out var m) || m == null)
+            {
+                m = new Material(Shader.Find("Universal Render Pipeline/Unlit")) { name = "CommandMarker" };
+                m.SetColor("_BaseColor", c);
+                Materials[c] = m;
+            }
             go.GetComponent<Renderer>().sharedMaterial = m;
             var marker = go.AddComponent<CommandMarker>();
             marker.life = marker.left = seconds;

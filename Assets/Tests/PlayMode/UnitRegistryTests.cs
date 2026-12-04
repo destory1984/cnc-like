@@ -57,5 +57,27 @@ namespace Game.Tests
             var want = TeamColors.For(1);
             Assert.Less(Mathf.Abs(c.r - want.r) + Mathf.Abs(c.g - want.g) + Mathf.Abs(c.b - want.b), 0.01f);
         }
+    
+        [UnityTest]
+        public IEnumerator EnemiesInRange_uses_ground_distance()
+        {
+            var heli = TestUnits.Spawn(TestUnits.Def("h", air: true), 1, new Vector3(3, 0, 0));
+            yield return null;
+            Assert.AreEqual(8f, heli.transform.position.y, 0.01f);
+            var found = new List<Unit>();
+            UnitRegistry.EnemiesInRange(0, Vector3.zero, 5, found);
+            CollectionAssert.AreEqual(new[] { heli }, found);
+        }
+
+        [UnityTest]
+        public IEnumerator Health_bar_materials_are_shared_between_units()
+        {
+            var a = TestUnits.Spawn(TestUnits.Def(), 0, Vector3.zero);
+            var b = TestUnits.Spawn(TestUnits.Def(), 1, new Vector3(5, 0, 0));
+            yield return null;
+            var ra = a.transform.Find("HealthBar/Fill").GetComponent<Renderer>().sharedMaterial;
+            var rb = b.transform.Find("HealthBar/Fill").GetComponent<Renderer>().sharedMaterial;
+            Assert.AreSame(ra, rb);
+        }
     }
 }

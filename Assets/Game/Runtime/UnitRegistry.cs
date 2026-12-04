@@ -20,6 +20,7 @@ namespace Game
 
         public static void Unregister(Unit u) => Units.Remove(u);
 
+        /// <summary>Enemies within range measured on the ground plane, so flying units count by map position.</summary>
         public static void EnemiesInRange(int team, Vector3 pos, float range, List<Unit> results)
         {
             results.Clear();
@@ -28,7 +29,8 @@ namespace Game
             {
                 var u = Units[i];
                 if (u == null || u.Team == team || u.Health.IsDead) continue;
-                if ((u.transform.position - pos).sqrMagnitude <= r2) results.Add(u);
+                Vector3 d = u.transform.position - pos;
+                if (d.x * d.x + d.z * d.z <= r2) results.Add(u);
             }
         }
     }

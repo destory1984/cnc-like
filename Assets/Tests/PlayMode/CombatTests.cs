@@ -117,5 +117,30 @@ namespace Game.Tests
             yield return new WaitForSeconds(8f);
             Assert.Greater(fired, 0);
         }
+    
+        [UnityTest]
+        public IEnumerator AA_ordered_onto_helicopter_fires()
+        {
+            var aa = UnitFactory.Spawn(TestData.Unit("aa"), 0, new Vector3(-10, 0, -20));
+            var heli = UnitFactory.Spawn(TestData.Unit("heli"), 1, new Vector3(5, 0, -20));
+            int fired = 0;
+            aa.GetComponent<WeaponController>().Fired += _ => fired++;
+            yield return null;
+            CommandController.IssueAttack(new[] { aa }, heli);
+            float t = 0;
+            while (t < 6f && fired == 0) { t += Time.deltaTime; yield return null; }
+            Assert.Greater(fired, 0, "AA engaged the helicopter");
+        }
+
+        [UnityTest]
+        public IEnumerator Helicopter_kills_tank()
+        {
+            Time.timeScale = 3f;
+            var heli = UnitFactory.Spawn(TestData.Unit("heli"), 0, new Vector3(-6, 0, -20));
+            var tank = UnitFactory.Spawn(TestData.Unit("tank"), 1, new Vector3(0, 0, -20));
+            float t = 0;
+            while (t < 40f && tank != null) { t += Time.deltaTime; yield return null; }
+            Assert.IsTrue(tank == null, "tank destroyed by helicopter");
+        }
     }
 }
