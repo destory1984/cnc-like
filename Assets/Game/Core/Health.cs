@@ -13,10 +13,19 @@ namespace Game
         public event Action<float> Damaged;
         public event Action Died;
 
-        public Health(float max)
+        public Health(float max) : this(max, max) { }
+
+        public Health(float max, float start)
         {
             Max = max;
-            Current = max;
+            Current = Math.Max(0f, Math.Min(start, max));
+        }
+
+        /// <summary>Adds health up to Max (used while a building rises). Ignored once dead.</summary>
+        public void Restore(float amount)
+        {
+            if (IsDead || amount <= 0f) return;
+            Current = Math.Min(Max, Current + amount);
         }
 
         public void TakeDamage(float amount)
