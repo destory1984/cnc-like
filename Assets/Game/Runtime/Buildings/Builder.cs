@@ -1,0 +1,81 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Game
+{
+    /// <summary>Construction entry point shared by the player UI and the AI.</summary>
+    public static class Builder
+    {
+        public static Rect MapBounds = new Rect(0, 0, 200, 200);
+
+        static readonly List<Footprint> Own = new List<Footprint>();
+        static readonly List<Footprint> All = new List<Footprint>();
+        static readonly Collider[] Hits = new Collider[16];
+
+        public static int ActiveSites(int team)
+        {
+            int n = 0;
+            foreach (var b in TeamState.Get(team).Buildings) if (b != null && !b.IsComplete) n++;
+            return n;
+        }
+
+        public static bool HasActiveSite(int team) => ActiveSites(team) > 0;
+
+        public static PlacementResult CanPlace(int team, BuildingDef def, Vector3 pos)
+        {
+            var state = TeamState.Get(team);
+            int hqs = state.HqCount;
+            if (hqs == 0) return PlacementResult.NoHq;
+            if (ActiveSites(team) >= hqs) return PlacementResult.Busy;
+            if (def.requires != null)
+                foreach (var r in def.requires)
+                    if (r != null && !state.Has(r)) return PlacementResult.MissingRequirement;
+
+            var rule = CheckFootprint(team, def, pos, needOwnNearby: true, ignore: null);
+            return rule;
+        }
+
+        /// <summary>Map, overlap, base-radius (optional) and physical-obstacle checks.</summary>
+        public static PlacementResult CheckFootprint(int team, BuildingDef def, Vector3 pos, bool needOwnNearby, Collider ignore)
+        {
+            Own.Clear();
+            All.Clear();
+            foreach (var u in UnitRegistry.All)
+            {
+                if (u == null || !u.IsBuilding) continue;
+                var fp = Footprint.Of(u.transform.position, u.Def.size);
+                All.Add(fp);
+                if (u.Team == team) Own.Add(fp);
+            }
+            // Sites still rising are registered with their team too (they are Units already, so covered above).
+            var f = Footprint.Of(pos, def.size);
+            var result = PlacementRules.Check(f, MapBounds, needOwnNearby ? (IReadOnlyList<Footprint>)Own : new[] { f }, All);
+            if (result != PlacementResult.Ok) return result;
+            return Obstructed(pos, def.size, ignore) ? PlacementResult.Blocked : PlacementResult.Ok;
+        }
+
+        static bool Obstructed(Vector3 pos, Vector3 size, Collider ignore)
+        {
+            Physics.SyncTransforms(); // units may have moved since the last physics step
+            var center = new Vector3(pos.x, size.y * 0.5f, pos.z);
+            int n = Physics.OverlapBoxNonAlloc(center, size * 0.5f, Hits, Quaternion.identity, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < n; i++)
+            {
+                var c = Hits[i];
+                if (c == ignore) continue;
+                // The ground's top sits at y = 0; anything rising above it is an obstacle.
+                if (c.bounds.max.y > 0.1f) return true;
+            }
+            return false;
+        }
+
+        public static bool TryPlace(int team, BuildingDef def, Vector3 pos, out Building site)
+        {
+            site = null;
+            if (CanPlace(team, def, pos) != PlacementResult.Ok) return false;
+            site = BuildingFactory.Spawn(def, team, pos, underConstruction: true);
+            site.gameObject.AddComponent<ConstructionSite>().Init(site);
+            return true;
+        }
+    }
+}
