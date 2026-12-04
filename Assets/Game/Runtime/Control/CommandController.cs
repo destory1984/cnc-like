@@ -28,6 +28,7 @@ namespace Game
             var kb = Keyboard.current;
             if (kb != null && kb[DeployKey].wasPressedThisFrame) DeploySelected();
             if (!mouse.rightButton.wasPressedThisFrame || selection.Selection.Items.Count == 0) return;
+            if (InputGate.BlocksWorld(mouse.position.ReadValue())) return;
             if (!Physics.Raycast(cam.ScreenPointToRay(mouse.position.ReadValue()), out var hit, 500f)) return;
             OnRightClick(hit);
         }

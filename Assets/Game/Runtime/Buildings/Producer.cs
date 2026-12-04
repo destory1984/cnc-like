@@ -61,5 +61,50 @@ namespace Game
             }
             return best != null && best.Enqueue(u);
         }
+
+        /// <summary>True when a completed building of this team can make the unit.</summary>
+        public static bool Available(int team, UnitDef u)
+        {
+            foreach (var b in TeamState.Get(team).Buildings)
+            {
+                if (b == null || !b.IsComplete) continue;
+                var p = b.GetComponent<Producer>();
+                if (p != null && p.CanProduce(u)) return true;
+            }
+            return false;
+        }
+
+        /// <summary>Queued count and the front item's progress (0 if this unit is not at a front).</summary>
+        public static (int queued, float progress) Status(int team, UnitDef u)
+        {
+            int n = 0;
+            float progress = 0f;
+            foreach (var b in TeamState.Get(team).Buildings)
+            {
+                var p = b != null ? b.GetComponent<Producer>() : null;
+                if (p == null) continue;
+                var items = p.Queue.Items;
+                for (int i = 0; i < items.Count; i++)
+                {
+                    if (items[i] != u) continue;
+                    n++;
+                    if (i == 0) progress = Mathf.Max(progress, p.Queue.CurrentFraction);
+                }
+            }
+            return (n, progress);
+        }
+
+        /// <summary>Cancels the last queued copy of the unit, refunding what was paid.</summary>
+        public static bool CancelLast(int team, UnitDef u)
+        {
+            var state = TeamState.Get(team);
+            foreach (var b in state.Buildings)
+            {
+                var p = b != null ? b.GetComponent<Producer>() : null;
+                if (p == null || p.Queue.Items.Count == 0 || p.Queue.Items[p.Queue.Items.Count - 1] != u) continue;
+                return p.Queue.CancelLast(state.Wallet);
+            }
+            return false;
+        }
     }
 }

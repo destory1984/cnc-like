@@ -6,6 +6,9 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
+    path: Assets/Game/Scenes/Skirmish.unity
+    guid: 964eb21bf687f764086e18a89c505065
+  - enabled: 1
     path: Assets/Game/Scenes/Sandbox.unity
     guid: e7d7e24a789d7064abc01db8a7b45c0c
   m_configObjects: {}

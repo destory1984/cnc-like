@@ -46,7 +46,7 @@ namespace Game
             if (mouse == null || cam == null) return;
 
             bool shift = kb != null && kb.shiftKey.isPressed;
-            if (mouse.leftButton.wasPressedThisFrame)
+            if (mouse.leftButton.wasPressedThisFrame && !InputGate.BlocksWorld(mouse.position.ReadValue()))
             {
                 dragStart = mouse.position.ReadValue();
                 dragging = true;

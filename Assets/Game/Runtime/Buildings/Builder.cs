@@ -21,7 +21,8 @@ namespace Game
 
         public static bool HasActiveSite(int team) => ActiveSites(team) > 0;
 
-        public static PlacementResult CanPlace(int team, BuildingDef def, Vector3 pos)
+        /// <summary>Checks that do not depend on the spot: HQ, free site slot, prerequisites.</summary>
+        public static PlacementResult CanStart(int team, BuildingDef def)
         {
             var state = TeamState.Get(team);
             int hqs = state.HqCount;
@@ -30,9 +31,20 @@ namespace Game
             if (def.requires != null)
                 foreach (var r in def.requires)
                     if (r != null && !state.Has(r)) return PlacementResult.MissingRequirement;
+            return PlacementResult.Ok;
+        }
 
-            var rule = CheckFootprint(team, def, pos, needOwnNearby: true, ignore: null);
-            return rule;
+        public static PlacementResult CanPlace(int team, BuildingDef def, Vector3 pos)
+        {
+            var start = CanStart(team, def);
+            return start != PlacementResult.Ok ? start : CheckFootprint(team, def, pos, needOwnNearby: true, ignore: null);
+        }
+
+        /// <summary>The site currently rising for this team, or null.</summary>
+        public static Building ActiveSite(int team)
+        {
+            foreach (var b in TeamState.Get(team).Buildings) if (b != null && !b.IsComplete) return b;
+            return null;
         }
 
         /// <summary>Map, overlap, base-radius (optional) and physical-obstacle checks.</summary>

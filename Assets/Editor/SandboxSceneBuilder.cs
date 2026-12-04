@@ -16,6 +16,38 @@ namespace Game.EditorTools
 
         public static void Build()
         {
+            var (scene, surface, cam) = CreateWorld(new Vector3(45, 0, 45), new Vector3[0]);
+
+            var game = new GameObject("Game");
+            var sel = game.AddComponent<SelectionController>();
+            sel.cam = cam;
+            var cmd = game.AddComponent<CommandController>();
+            cmd.selection = sel;
+            cmd.cam = cam;
+            game.AddComponent<ImpactEffects>();
+            var spawner = game.AddComponent<SandboxSpawner>();
+            spawner.surface = surface;
+            spawner.damageTable = AssetDatabase.LoadAssetAtPath<DamageTable>(DefaultDataBuilder.TablePath);
+            spawner.feedback = AssetDatabase.LoadAssetAtPath<FeedbackConfig>(DefaultDataBuilder.FeedbackPath);
+            string[] order = { "rifle", "at_inf", "tank", "aa", "arty", "heli", "drone" };
+            spawner.unitTypes = order
+                .Select(id => AssetDatabase.LoadAssetAtPath<UnitDef>($"{DefaultDataBuilder.UnitsDir}/{id}.asset"))
+                .ToArray();
+            if (spawner.unitTypes.Any(u => u == null) || spawner.damageTable == null || spawner.feedback == null)
+            {
+                Debug.LogError("SandboxSceneBuilder: run DefaultDataBuilder.Build first");
+                EditorApplication.Exit(1);
+                return;
+            }
+
+            bool skirmishListed = EditorBuildSettings.scenes.Any(sc => sc.path == SkirmishSceneBuilder.ScenePath);
+            SaveAndRegister(scene, ScenePath, skirmishListed ? 1 : 0);
+            Debug.Log("SandboxSceneBuilder: done");
+        }
+
+        /// <summary>Light, ground, ridge, rocks, NavMesh surface and RTS camera shared by the sandbox and skirmish scenes.</summary>
+        internal static (UnityEngine.SceneManagement.Scene scene, NavMeshSurface surface, Camera cam) CreateWorld(Vector3 camFocus, Vector3[] keepClear)
+        {
             if (!AssetDatabase.IsValidFolder("Assets/Game/Scenes")) AssetDatabase.CreateFolder("Assets/Game", "Scenes");
             if (!AssetDatabase.IsValidFolder(MatDir)) AssetDatabase.CreateFolder("Assets/Game", "Materials");
             var groundMat = Mat("Ground", new Color(0.29f, 0.31f, 0.2f));
@@ -41,8 +73,10 @@ namespace Game.EditorTools
             for (int i = 0; i < 12; i++)
             {
                 float x = 20 + (float)rnd.NextDouble() * 160, z = 20 + (float)rnd.NextDouble() * 160;
-                if (Mathf.Abs(z - 100) < 8 || Vector2.Distance(new Vector2(x, z), new Vector2(30, 30)) < 25
-                    || Vector2.Distance(new Vector2(x, z), new Vector2(170, 170)) < 25) continue;
+                var p = new Vector2(x, z);
+                if (Mathf.Abs(z - 100) < 8 || Vector2.Distance(p, new Vector2(30, 30)) < 25
+                    || Vector2.Distance(p, new Vector2(170, 170)) < 25
+                    || keepClear.Any(k => Vector2.Distance(p, new Vector2(k.x, k.z)) < 10)) continue;
                 float s = 2 + (float)rnd.NextDouble() * 4;
                 Box(terrain, $"Rock{i}", new Vector3(x, s * 0.5f, z), new Vector3(s, s, s * 1.3f), rockMat);
             }
@@ -56,42 +90,24 @@ namespace Game.EditorTools
             cam.backgroundColor = new Color(0.55f, 0.62f, 0.68f);
             var rot = Quaternion.Euler(RtsCameraController.Pitch, RtsCameraController.Yaw, 0f);
             float dist = 30f / Mathf.Sin(RtsCameraController.Pitch * Mathf.Deg2Rad);
-            camGo.transform.SetPositionAndRotation(new Vector3(45, 0, 45) - rot * Vector3.forward * dist, rot);
+            camGo.transform.SetPositionAndRotation(camFocus - rot * Vector3.forward * dist, rot);
             camGo.AddComponent<RtsCameraController>();
             camGo.AddComponent<CameraShake>();
             camGo.AddComponent<AudioListener>();
-
-            var game = new GameObject("Game");
-            var sel = game.AddComponent<SelectionController>();
-            sel.cam = cam;
-            var cmd = game.AddComponent<CommandController>();
-            cmd.selection = sel;
-            cmd.cam = cam;
-            game.AddComponent<ImpactEffects>();
-            var spawner = game.AddComponent<SandboxSpawner>();
-            spawner.surface = surface;
-            spawner.damageTable = AssetDatabase.LoadAssetAtPath<DamageTable>(DefaultDataBuilder.TablePath);
-            spawner.feedback = AssetDatabase.LoadAssetAtPath<FeedbackConfig>(DefaultDataBuilder.FeedbackPath);
-            string[] order = { "rifle", "at_inf", "tank", "aa", "arty", "heli", "drone" };
-            spawner.unitTypes = order
-                .Select(id => AssetDatabase.LoadAssetAtPath<UnitDef>($"{DefaultDataBuilder.UnitsDir}/{id}.asset"))
-                .ToArray();
-            if (spawner.unitTypes.Any(u => u == null) || spawner.damageTable == null || spawner.feedback == null)
-            {
-                Debug.LogError("SandboxSceneBuilder: run DefaultDataBuilder.Build first");
-                EditorApplication.Exit(1);
-                return;
-            }
-
-            EditorSceneManager.SaveScene(scene, ScenePath);
-            var list = new List<EditorBuildSettingsScene>(EditorBuildSettings.scenes.Where(s => s.path != ScenePath));
-            list.Insert(0, new EditorBuildSettingsScene(ScenePath, true));
-            EditorBuildSettings.scenes = list.ToArray();
-            AssetDatabase.SaveAssets();
-            Debug.Log("SandboxSceneBuilder: done");
+            return (scene, surface, cam);
         }
 
-        static Material Mat(string name, Color c)
+        /// <summary>Saves the scene and puts it at the given index of the build settings.</summary>
+        internal static void SaveAndRegister(UnityEngine.SceneManagement.Scene scene, string path, int index)
+        {
+            EditorSceneManager.SaveScene(scene, path);
+            var list = new List<EditorBuildSettingsScene>(EditorBuildSettings.scenes.Where(s => s.path != path));
+            list.Insert(Mathf.Min(index, list.Count), new EditorBuildSettingsScene(path, true));
+            EditorBuildSettings.scenes = list.ToArray();
+            AssetDatabase.SaveAssets();
+        }
+
+        internal static Material Mat(string name, Color c)
         {
             string path = $"{MatDir}/{name}.mat";
             var m = AssetDatabase.LoadAssetAtPath<Material>(path);
@@ -102,7 +118,7 @@ namespace Game.EditorTools
             return m;
         }
 
-        static void Box(GameObject parent, string name, Vector3 pos, Vector3 scale, Material mat)
+        internal static void Box(GameObject parent, string name, Vector3 pos, Vector3 scale, Material mat)
         {
             var b = GameObject.CreatePrimitive(PrimitiveType.Cube);
             b.name = name;
