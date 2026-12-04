@@ -1,0 +1,24 @@
+{
+  "name": "Game.Tests.EditMode",
+  "rootNamespace": "Game.Tests",
+  "references": [
+    "Game.Core",
+    "Game.Runtime",
+    "Unity.AI.Navigation",
+    "Unity.InputSystem",
+    "UnityEngine.TestRunner",
+    "UnityEditor.TestRunner",
+    "Game.Editor"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "overrideReferences": true,
+  "precompiledReferences": [
+    "nunit.framework.dll"
+  ],
+  "autoReferenced": false,
+  "defineConstraints": [
+    "UNITY_INCLUDE_TESTS"
+  ]
+}

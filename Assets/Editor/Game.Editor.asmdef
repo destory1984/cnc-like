@@ -1,0 +1,14 @@
+{
+  "name": "Game.Editor",
+  "rootNamespace": "Game.EditorTools",
+  "references": [
+    "Game.Core",
+    "Game.Runtime",
+    "Unity.AI.Navigation",
+    "Unity.RenderPipelines.Universal.Runtime",
+    "Unity.RenderPipelines.Core.Runtime"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ]
+}

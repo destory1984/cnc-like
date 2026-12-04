@@ -1,0 +1,12 @@
+{
+  "name": "Game.Runtime",
+  "rootNamespace": "Game",
+  "references": [
+    "Game.Core",
+    "Unity.AI.Navigation",
+    "Unity.InputSystem",
+    "Unity.RenderPipelines.Universal.Runtime",
+    "Unity.RenderPipelines.Core.Runtime"
+  ],
+  "autoReferenced": true
+}
