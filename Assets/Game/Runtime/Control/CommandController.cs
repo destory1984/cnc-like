@@ -30,6 +30,12 @@ namespace Game
 
         protected virtual void OnRightClick(RaycastHit hit)
         {
+            var minerals = hit.collider.GetComponentInParent<MineralField>();
+            if (minerals != null && IssueHarvest(selection.Selection.Items, minerals))
+            {
+                CommandMarker.ShowMove(minerals.transform.position);
+                return;
+            }
             var target = hit.collider.GetComponentInParent<Unit>();
             if (target != null && target.Team != selection.LocalTeam && !target.Health.IsDead)
             {
@@ -41,6 +47,20 @@ namespace Game
                 IssueMove(selection.Selection.Items, hit.point);
                 CommandMarker.ShowMove(hit.point);
             }
+        }
+
+        /// <summary>Sends selected harvesters to the patch; other units move next to it. False if none are harvesters.</summary>
+        public static bool IssueHarvest(IReadOnlyList<Unit> units, MineralField field)
+        {
+            bool any = false;
+            foreach (var u in units)
+            {
+                var h = u != null ? u.GetComponent<Harvester>() : null;
+                if (h == null) continue;
+                h.OrderHarvest(field);
+                any = true;
+            }
+            return any;
         }
 
         /// <summary>Units that can hit the target attack it; the order is ignored by the rest.</summary>
@@ -65,6 +85,8 @@ namespace Game
                 if (u == null || u.Mover == null) continue;
                 var w = u.GetComponent<WeaponController>();
                 if (w != null) w.ClearCommandedTarget();
+                var h = u.GetComponent<Harvester>();
+                if (h != null) h.StopHarvesting();
                 if (u.IsAir) air.Add(u);
                 else { ground.Add(u); maxSize = Mathf.Max(maxSize, u.Def.size.x, u.Def.size.z); }
             }
