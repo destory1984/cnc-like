@@ -8,11 +8,12 @@ namespace Game
     /// </summary>
     public class HealthBar : MonoBehaviour
     {
-        const float Width = 1.2f;
-        const float Height = 0.12f;
+        const float BaseWidth = 1.6f;
+        const float Height = 0.2f;
         const float TrailSeconds = 0.4f;
 
         Unit unit;
+        float Width = BaseWidth;
         Transform fill, trail, root;
         float trailFrac = 1f;
         float trailFrom = 1f;
@@ -23,6 +24,7 @@ namespace Game
         public void Bind(Unit u)
         {
             unit = u;
+            Width = Mathf.Max(BaseWidth, Mathf.Max(u.Def.size.x, u.Def.size.z));
             root = new GameObject("HealthBar").transform;
             root.SetParent(u.transform, false);
             float top = PlaceholderVisualFactory.CenterHeight(u.Def) + u.Def.size.y + 0.6f;
@@ -66,7 +68,7 @@ namespace Game
             if (cam != null) root.rotation = cam.transform.rotation;
         }
 
-        static void SetBar(Transform bar, float f)
+        void SetBar(Transform bar, float f)
         {
             bar.localScale = new Vector3(Width * f, Height, 1f);
             bar.localPosition = new Vector3(-Width * (1f - f) * 0.5f, 0f, bar.localPosition.z);
