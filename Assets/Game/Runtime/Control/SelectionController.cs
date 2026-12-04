@@ -80,7 +80,7 @@ namespace Game
             var picked = new List<Unit>();
             foreach (var u in UnitRegistry.All)
             {
-                if (!IsSelectable(u, LocalTeam)) continue;
+                if (!IsSelectable(u, LocalTeam) || u.IsBuilding) continue;
                 Vector3 sp = cam.WorldToScreenPoint(u.AimPoint);
                 if (sp.z > 0 && box.Contains(new Vector2(sp.x, sp.y))) picked.Add(u);
             }

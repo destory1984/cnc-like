@@ -14,6 +14,13 @@ namespace Game.Tests
             return u;
         }
 
+        public static BuildingDef Building(string id)
+        {
+            var b = AssetDatabase.LoadAssetAtPath<BuildingDef>($"Assets/Game/Data/Buildings/{id}.asset");
+            Assert.IsNotNull(b, id);
+            return b;
+        }
+
         public static DamageTable Table => AssetDatabase.LoadAssetAtPath<DamageTable>("Assets/Game/Data/DamageTable.asset");
     }
 }

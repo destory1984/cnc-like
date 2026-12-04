@@ -13,6 +13,7 @@ namespace Game
         public IMover Mover { get; private set; }
         public bool IsAir => Def != null && Def.isAir;
         public bool Selected { get; set; }
+        public bool IsBuilding => Def is BuildingDef;
 
         /// <summary>Raised once when any unit dies (before its object is destroyed).</summary>
         public static event System.Action<Unit> AnyDied;
@@ -20,11 +21,13 @@ namespace Game
         /// <summary>World point other units aim at and the selection box tests.</summary>
         public Vector3 AimPoint => transform.position + Vector3.up * (Def != null ? PlaceholderVisualFactory.CenterHeight(Def) : 0f);
 
-        public void Init(UnitDef def, int team)
+        public void Init(UnitDef def, int team) => Init(def, team, def.maxHp);
+
+        public void Init(UnitDef def, int team, float startHp)
         {
             Def = def;
             Team = team;
-            Health = new Health(def.maxHp);
+            Health = new Health(def.maxHp, startHp);
             Health.Died += OnDied;
             PlaceholderVisualFactory.Build(def, team, transform);
             Mover = GetComponent<IMover>();
