@@ -33,7 +33,7 @@ namespace Game
         void OnDied()
         {
             UnitRegistry.Unregister(this);
-            Destroy(gameObject, DestroyDelay);
+            if (Application.isPlaying) Destroy(gameObject, DestroyDelay);
         }
 
         void OnDestroy() => UnitRegistry.Unregister(this);
