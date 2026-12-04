@@ -1,0 +1,40 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 282119490ca5e90478f19efc6f5a0135, type: 3}
+  m_Name: factory
+  m_EditorClassIdentifier: Game.Core::Game.BuildingDef
+  id: factory
+  displayName: War Factory
+  cost: 1500
+  maxHp: 1200
+  armor: 4
+  speed: 0
+  sightRange: 6
+  isAir: 0
+  flyHeight: 0
+  weapon: {fileID: 0}
+  shape: 1
+  size: {x: 7, y: 3, z: 6}
+  deathSize: 2
+  buildSeconds: 18
+  power: -40
+  kind: 3
+  produces:
+  - {fileID: 11400000, guid: 3ec0e6ec9e483d048bcb67ae67e833a0, type: 2}
+  - {fileID: 11400000, guid: 14a6a48f11753d8488c95dffe6b8cef7, type: 2}
+  - {fileID: 11400000, guid: 3da5e01bd13e5564ca7ea9f3bd286e9f, type: 2}
+  - {fileID: 11400000, guid: a84f6f3cf353c774f928b600bd5b579a, type: 2}
+  - {fileID: 11400000, guid: 98f30669d5c1c804f8c3ca93f18a33a9, type: 2}
+  requires:
+  - {fileID: 11400000, guid: 6a5c360f15a0bb040ae5f3368ed89687, type: 2}
+  exitOffset: {x: 0, y: 0, z: -5}
+  freeUnit: {fileID: 0}

@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 282119490ca5e90478f19efc6f5a0135, type: 3}
+  m_Name: power
+  m_EditorClassIdentifier: Game.Core::Game.BuildingDef
+  id: power
+  displayName: Power Plant
+  cost: 300
+  maxHp: 600
+  armor: 4
+  speed: 0
+  sightRange: 6
+  isAir: 0
+  flyHeight: 0
+  weapon: {fileID: 0}
+  shape: 1
+  size: {x: 4, y: 3, z: 4}
+  deathSize: 2
+  buildSeconds: 8
+  power: 100
+  kind: 0
+  produces: []
+  requires:
+  - {fileID: 11400000, guid: 1682ef6839580e04c9fcffafa3a5fb49, type: 2}
+  exitOffset: {x: 0, y: 0, z: 0}
+  freeUnit: {fileID: 0}

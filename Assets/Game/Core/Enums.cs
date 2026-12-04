@@ -7,4 +7,6 @@ namespace Game
     public enum ImpactSize { Small, Medium, Large }
 
     public enum PlaceholderShape { Capsule, Box, Cylinder, Sphere }
+
+    public enum BuildingKind { Generic, HQ, Refinery, Producer, Defense }
 }

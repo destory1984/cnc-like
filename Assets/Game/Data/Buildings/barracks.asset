@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 282119490ca5e90478f19efc6f5a0135, type: 3}
+  m_Name: barracks
+  m_EditorClassIdentifier: Game.Core::Game.BuildingDef
+  id: barracks
+  displayName: Barracks
+  cost: 400
+  maxHp: 700
+  armor: 4
+  speed: 0
+  sightRange: 6
+  isAir: 0
+  flyHeight: 0
+  weapon: {fileID: 0}
+  shape: 1
+  size: {x: 4, y: 2.5, z: 4}
+  deathSize: 2
+  buildSeconds: 10
+  power: -20
+  kind: 3
+  produces:
+  - {fileID: 11400000, guid: e09784308930c7042be87a4be81fdc1b, type: 2}
+  - {fileID: 11400000, guid: 172ecdc418c59164ea34b58eab48f1ec, type: 2}
+  requires:
+  - {fileID: 11400000, guid: 11b5edb1b163481489a5f8a5e38b6014, type: 2}
+  exitOffset: {x: 0, y: 0, z: -3.5}
+  freeUnit: {fileID: 0}

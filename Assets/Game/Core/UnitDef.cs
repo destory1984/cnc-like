@@ -19,5 +19,7 @@ namespace Game
         public PlaceholderShape shape;
         public Vector3 size = Vector3.one;
         public ImpactSize deathSize;
+        [Tooltip("Seconds to produce or construct at full power")]
+        public float buildSeconds = 5f;
     }
 }

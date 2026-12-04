@@ -14,12 +14,14 @@ namespace Game.EditorTools
         public const string WeaponsDir = DataDir + "/Weapons";
         public const string TablePath = DataDir + "/DamageTable.asset";
         public const string FeedbackPath = DataDir + "/FeedbackConfig.asset";
+        public const string BuildingsDir = DataDir + "/Buildings";
 
         public static void Build()
         {
             EnsureFolder("Assets/Game", "Data");
             EnsureFolder(DataDir, "Units");
             EnsureFolder(DataDir, "Weapons");
+            EnsureFolder(DataDir, "Buildings");
 
             BuildTable();
             if (AssetDatabase.LoadAssetAtPath<FeedbackConfig>(FeedbackPath) == null)
@@ -47,8 +49,111 @@ namespace Game.EditorTools
             U("aa", "AA Vehicle", 600, 350, ArmorType.LightVehicle, 5.0f, 12, false, 0, aaGun,
                 PlaceholderShape.Cylinder, new Vector3(2.0f, 0.8f, 2.0f), ImpactSize.Medium);
 
+            BuildEconomy();
+
             AssetDatabase.SaveAssets();
             Debug.Log("DefaultDataBuilder: done");
+        }
+
+        static readonly (string id, float seconds)[] UnitBuildSeconds =
+        {
+            ("rifle", 4), ("at_inf", 6), ("tank", 12), ("aa", 10), ("arty", 15), ("heli", 15), ("drone", 8),
+        };
+
+        static void BuildEconomy()
+        {
+            // Fill buildSeconds on plan-1 unit assets only while they still hold the default.
+            foreach (var (id, seconds) in UnitBuildSeconds)
+            {
+                var u = Unit(id);
+                if (u != null && Mathf.Approximately(u.buildSeconds, 5f)) { u.buildSeconds = seconds; EditorUtility.SetDirty(u); }
+            }
+
+            var towerGun = W("tower_gun", 40, DamageType.Cannon, 11, 0, 1.2f, true, false, 0, 40, ImpactSize.Medium);
+
+            var harvester = Make<HarvesterDef>($"{UnitsDir}/harvester.asset", h =>
+            {
+                SetUnit(h, "harvester", "Harvester", 800, 500, ArmorType.LightVehicle, 4f, 7, null,
+                    PlaceholderShape.Box, new Vector3(2f, 1.2f, 3f), ImpactSize.Medium, 12);
+                h.capacity = 200; h.mineRate = 25f; h.unloadSeconds = 1f;
+            });
+
+            var hq = Make<BuildingDef>($"{BuildingsDir}/hq.asset", b =>
+                SetBuilding(b, "hq", "Headquarters", 3000, 2000, 20, 0, new Vector3(6, 3, 6), 12, BuildingKind.HQ));
+            var mcv = Make<DeployableDef>($"{UnitsDir}/mcv.asset", m =>
+            {
+                SetUnit(m, "mcv", "Mobile HQ", 2500, 800, ArmorType.HeavyVehicle, 3f, 8, null,
+                    PlaceholderShape.Box, new Vector3(2.4f, 1.6f, 3.6f), ImpactSize.Medium, 20);
+                m.deploysTo = hq;
+            });
+
+            var power = Make<BuildingDef>($"{BuildingsDir}/power.asset", b =>
+            {
+                SetBuilding(b, "power", "Power Plant", 300, 600, 100, 8, new Vector3(4, 3, 4), 6, BuildingKind.Generic);
+                b.requires = new[] { hq };
+            });
+            var refinery = Make<BuildingDef>($"{BuildingsDir}/refinery.asset", b =>
+            {
+                SetBuilding(b, "refinery", "Refinery", 1500, 1000, -30, 15, new Vector3(6, 2.5f, 5), 6, BuildingKind.Refinery);
+                b.requires = new[] { power };
+                b.freeUnit = harvester;
+                b.exitOffset = new Vector3(0, 0, -4.5f);
+            });
+            var barracks = Make<BuildingDef>($"{BuildingsDir}/barracks.asset", b =>
+            {
+                SetBuilding(b, "barracks", "Barracks", 400, 700, -20, 10, new Vector3(4, 2.5f, 4), 6, BuildingKind.Producer);
+                b.requires = new[] { power };
+                b.produces = new[] { Unit("rifle"), Unit("at_inf") };
+                b.exitOffset = new Vector3(0, 0, -3.5f);
+            });
+            var factory = Make<BuildingDef>($"{BuildingsDir}/factory.asset", b =>
+            {
+                SetBuilding(b, "factory", "War Factory", 1500, 1200, -40, 18, new Vector3(7, 3, 6), 6, BuildingKind.Producer);
+                b.requires = new[] { refinery };
+                b.produces = new UnitDef[] { Unit("tank"), Unit("aa"), Unit("arty"), harvester, mcv };
+                b.exitOffset = new Vector3(0, 0, -5f);
+            });
+            Make<BuildingDef>($"{BuildingsDir}/airfield.asset", b =>
+            {
+                SetBuilding(b, "airfield", "Airfield", 1200, 800, -40, 15, new Vector3(6, 1, 6), 6, BuildingKind.Producer);
+                b.requires = new[] { factory };
+                b.produces = new[] { Unit("heli"), Unit("drone") };
+                b.exitOffset = Vector3.zero;
+            });
+            Make<BuildingDef>($"{BuildingsDir}/tower.asset", b =>
+            {
+                SetBuilding(b, "tower", "Defense Tower", 600, 900, -25, 10, new Vector3(2, 4, 2), 11, BuildingKind.Defense);
+                b.requires = new[] { barracks };
+                b.weapon = towerGun;
+            });
+        }
+
+        static UnitDef Unit(string id) => AssetDatabase.LoadAssetAtPath<UnitDef>($"{UnitsDir}/{id}.asset");
+
+        static T Make<T>(string path, System.Action<T> init) where T : ScriptableObject
+        {
+            var existing = AssetDatabase.LoadAssetAtPath<T>(path);
+            if (existing != null) return existing;
+            var a = ScriptableObject.CreateInstance<T>();
+            init(a);
+            AssetDatabase.CreateAsset(a, path);
+            return a;
+        }
+
+        static void SetUnit(UnitDef u, string id, string name, int cost, float hp, ArmorType armor, float speed, float sight,
+            WeaponDef weapon, PlaceholderShape shape, Vector3 size, ImpactSize death, float buildSeconds)
+        {
+            u.id = id; u.displayName = name; u.cost = cost; u.maxHp = hp; u.armor = armor; u.speed = speed;
+            u.sightRange = sight; u.weapon = weapon; u.shape = shape; u.size = size; u.deathSize = death;
+            u.buildSeconds = buildSeconds;
+        }
+
+        static void SetBuilding(BuildingDef b, string id, string name, int cost, float hp, int power, float buildSeconds,
+            Vector3 size, float sight, BuildingKind kind)
+        {
+            SetUnit(b, id, name, cost, hp, ArmorType.Building, 0f, sight, null, PlaceholderShape.Box, size, ImpactSize.Large, buildSeconds);
+            b.power = power;
+            b.kind = kind;
         }
 
         static void BuildTable()

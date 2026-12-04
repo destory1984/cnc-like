@@ -25,3 +25,4 @@ MonoBehaviour:
   shape: 0
   size: {x: 0.5, y: 0.9, z: 0.5}
   deathSize: 0
+  buildSeconds: 4

@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 282119490ca5e90478f19efc6f5a0135, type: 3}
+  m_Name: refinery
+  m_EditorClassIdentifier: Game.Core::Game.BuildingDef
+  id: refinery
+  displayName: Refinery
+  cost: 1500
+  maxHp: 1000
+  armor: 4
+  speed: 0
+  sightRange: 6
+  isAir: 0
+  flyHeight: 0
+  weapon: {fileID: 0}
+  shape: 1
+  size: {x: 6, y: 2.5, z: 5}
+  deathSize: 2
+  buildSeconds: 15
+  power: -30
+  kind: 2
+  produces: []
+  requires:
+  - {fileID: 11400000, guid: 11b5edb1b163481489a5f8a5e38b6014, type: 2}
+  exitOffset: {x: 0, y: 0, z: -4.5}
+  freeUnit: {fileID: 11400000, guid: a84f6f3cf353c774f928b600bd5b579a, type: 2}
