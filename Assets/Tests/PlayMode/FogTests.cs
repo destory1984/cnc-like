@@ -194,5 +194,22 @@ namespace Game.Tests
             fog.Refresh();
             LogAssert.NoUnexpectedReceived();
         }
+
+        [UnityTest]
+        public IEnumerator Unexplored_minerals_are_hidden()
+        {
+            AddPresenter();
+            var field = MineralField.Spawn(new Vector3(20, 0, -20));
+            var mine = UnitFactory.Spawn(TestData.Unit("rifle"), 0, new Vector3(-20, 0, -20));
+            yield return null;
+            fog.Refresh();
+            Assert.AreEqual(FogPresenter.HiddenLayer, field.gameObject.layer);
+            mine.transform.position = new Vector3(15, 0, -20);
+            fog.Refresh();
+            mine.transform.position = new Vector3(-20, 0, -20);
+            fog.Refresh();
+            Assert.AreEqual(0, field.gameObject.layer, "once explored the patch stays drawn");
+            Object.Destroy(field.gameObject);
+        }
     }
 }

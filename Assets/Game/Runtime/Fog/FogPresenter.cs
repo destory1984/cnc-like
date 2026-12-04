@@ -94,6 +94,15 @@ namespace Game
             stale.Clear();
             foreach (var kv in hidden) if (kv.Key == null) stale.Add(kv.Key);
             foreach (var k in stale) hidden.Remove(k);
+
+            // Mineral patches are scenery: drawn once the area has been explored.
+            var grid = fog.Grid(LocalTeam);
+            foreach (var m in MineralField.All)
+            {
+                if (m == null) continue;
+                int layer = grid.IsExplored(m.transform.position) ? 0 : HiddenLayer;
+                if (m.gameObject.layer != layer) SetLayer(m.transform, layer);
+            }
         }
 
         void PaintSheet()

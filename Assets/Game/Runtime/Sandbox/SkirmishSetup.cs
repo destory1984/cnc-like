@@ -9,6 +9,7 @@ namespace Game
         public const int StartingCredits = 2500;
         const int PatchesPerCluster = 8;
         const float PatchSpacing = 2.6f;
+        const float StartKnownRadius = 32f;
 
         public DamageTable damageTable;
         public FeedbackConfig feedback;
@@ -39,7 +40,10 @@ namespace Game
             foreach (var c in ClusterCenters) SpawnCluster(c);
             SetupTeam(0, team0Base);
             SetupTeam(1, team1Base);
-            fog.Refresh(); // bases are in sight from the first frame
+            // Each side knows the ground around its own start, including its two mineral clusters.
+            fog.Grid(0).Reveal(new Vector2(team0Base.x, team0Base.z), StartKnownRadius);
+            fog.Grid(1).Reveal(new Vector2(team1Base.x, team1Base.z), StartKnownRadius);
+            fog.Refresh(); // bases are in sight from the first frame; the rest of the start area stays explored
         }
 
         void SetupTeam(int team, Vector3 basePos)

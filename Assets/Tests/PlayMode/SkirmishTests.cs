@@ -118,6 +118,31 @@ namespace Game.Tests
         }
 
         [UnityTest]
+        public IEnumerator Skirmish_has_fog_minimap_panel_and_sound()
+        {
+            yield return Load();
+            Assert.AreEqual(1, Object.FindObjectsByType<FogOfWar>(FindObjectsSortMode.None).Length);
+            Assert.AreEqual(1, Object.FindObjectsByType<FogPresenter>(FindObjectsSortMode.None).Length);
+            Assert.AreEqual(1, Object.FindObjectsByType<Minimap>(FindObjectsSortMode.None).Length);
+            Assert.AreEqual(1, Object.FindObjectsByType<InfoPanel>(FindObjectsSortMode.None).Length);
+            Assert.AreEqual(1, Object.FindObjectsByType<UiSound>(FindObjectsSortMode.None).Length);
+            yield return new WaitForSeconds(0.5f);
+            Assert.IsTrue(FogOfWar.Active.IsUnitVisibleTo(0, Hq(0).Unit));
+            Assert.IsFalse(FogOfWar.Active.IsUnitVisibleTo(0, Hq(1).Unit), "enemy base starts in the fog");
+            Assert.IsFalse(FogPresenter.ShownToLocal(Hq(1).Unit));
+            Assert.IsTrue(FogOfWar.Active.Grid(0).IsExplored(SkirmishSetup.ClusterCenters[0]), "own start minerals are known");
+            Assert.IsTrue(FogOfWar.Active.Grid(0).IsExplored(SkirmishSetup.ClusterCenters[1]), "own start minerals are known");
+            Assert.IsFalse(FogOfWar.Active.Grid(0).IsExplored(SkirmishSetup.ClusterCenters[2]), "enemy minerals are not");
+
+            var cam = Camera.main;
+            cam.GetComponent<RtsCameraController>().JumpTo(Hq(0).transform.position + new Vector3(12, 0, 12));
+            yield return null;
+            string path = Path.Combine(Application.dataPath, "..", "TestResults", "skirmish-fog.png");
+            SandboxCapture.SavePng(cam, 1600, 900, path);
+            Assert.IsTrue(File.Exists(path));
+        }
+
+        [UnityTest]
         public IEnumerator Sidebar_and_ghost_exist_and_ghost_blocks_world_clicks()
         {
             yield return Load();
