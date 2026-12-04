@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 82aa2f1e12a59c249a82b27ee5d437de, type: 3}
+  m_Name: FeedbackConfig
+  m_EditorClassIdentifier: Game.Runtime::Game.FeedbackConfig
+  small:
+    scale: 0.4
+    particles: 6
+    shakeAmplitude: 0
+    shakeSeconds: 0
+  medium:
+    scale: 1
+    particles: 18
+    shakeAmplitude: 0
+    shakeSeconds: 0
+  large:
+    scale: 2.2
+    particles: 45
+    shakeAmplitude: 0.35
+    shakeSeconds: 0.25
+  hitFlashSeconds: 0.08

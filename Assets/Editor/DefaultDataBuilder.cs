@@ -13,6 +13,7 @@ namespace Game.EditorTools
         public const string UnitsDir = DataDir + "/Units";
         public const string WeaponsDir = DataDir + "/Weapons";
         public const string TablePath = DataDir + "/DamageTable.asset";
+        public const string FeedbackPath = DataDir + "/FeedbackConfig.asset";
 
         public static void Build()
         {
@@ -21,6 +22,8 @@ namespace Game.EditorTools
             EnsureFolder(DataDir, "Weapons");
 
             BuildTable();
+            if (AssetDatabase.LoadAssetAtPath<FeedbackConfig>(FeedbackPath) == null)
+                AssetDatabase.CreateAsset(ScriptableObject.CreateInstance<FeedbackConfig>(), FeedbackPath);
 
             var rifleGun = W("rifle_gun", 8, DamageType.Bullet, 7, 0, 0.5f, true, true, 0, 0, ImpactSize.Small);
             var atLauncher = W("at_launcher", 40, DamageType.AntiTank, 8, 0, 1.8f, true, false, 0, 25, ImpactSize.Medium);

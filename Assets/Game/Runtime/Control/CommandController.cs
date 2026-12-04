@@ -32,9 +32,15 @@ namespace Game
         {
             var target = hit.collider.GetComponentInParent<Unit>();
             if (target != null && target.Team != selection.LocalTeam && !target.Health.IsDead)
+            {
                 IssueAttack(selection.Selection.Items, target);
+                CommandMarker.ShowAttack(target);
+            }
             else
+            {
                 IssueMove(selection.Selection.Items, hit.point);
+                CommandMarker.ShowMove(hit.point);
+            }
         }
 
         /// <summary>Units that can hit the target attack it; the order is ignored by the rest.</summary>

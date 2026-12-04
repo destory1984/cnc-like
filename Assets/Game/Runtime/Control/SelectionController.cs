@@ -95,10 +95,18 @@ namespace Game
             var keep = new HashSet<Unit>(Selection.Items);
             var drop = new List<Unit>();
             foreach (var kv in rings)
-                if (!keep.Contains(kv.Key)) { if (kv.Value != null) Destroy(kv.Value); drop.Add(kv.Key); }
+                if (!keep.Contains(kv.Key))
+                {
+                    if (kv.Value != null) Destroy(kv.Value);
+                    if (kv.Key != null) kv.Key.Selected = false;
+                    drop.Add(kv.Key);
+                }
             foreach (var u in drop) rings.Remove(u);
             foreach (var u in Selection.Items)
+            {
+                u.Selected = true;
                 if (!rings.ContainsKey(u)) rings[u] = MakeRing(u);
+            }
         }
 
         GameObject MakeRing(Unit u)

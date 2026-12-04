@@ -21,7 +21,13 @@ namespace Game
             }
             var u = go.AddComponent<Unit>();
             u.Init(def, team);
-            if (def.weapon != null) go.AddComponent<WeaponController>();
+            go.AddComponent<HitFlash>().Bind(u);
+            go.AddComponent<HealthBar>().Bind(u);
+            if (def.weapon != null)
+            {
+                var w = go.AddComponent<WeaponController>();
+                go.AddComponent<MuzzleFlash>().Bind(w, def.weapon);
+            }
             return u;
         }
     }
