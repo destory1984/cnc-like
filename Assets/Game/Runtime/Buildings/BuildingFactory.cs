@@ -32,6 +32,7 @@ namespace Game
 
             var b = go.AddComponent<Building>();
             b.Init(unit, def);
+            if (def.produces != null && def.produces.Length > 0) go.AddComponent<Producer>().Init(b);
             if (!underConstruction) b.Complete();
             return b;
         }
