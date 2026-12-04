@@ -33,6 +33,10 @@ namespace Game
             return MinimapRect.Contains(gui) || PanelRect.Contains(gui);
         }
 
+        /// <summary>Raycast for mouse clicks on the battlefield; things hidden by the fog are not clickable.</summary>
+        public static bool RaycastWorld(Ray ray, out RaycastHit hit) =>
+            Physics.Raycast(ray, out hit, 500f, ~(1 << FogPresenter.HiddenLayer), QueryTriggerInteraction.Ignore);
+
         public static bool BlocksWorld(Vector2 mouse) =>
             PlacementActive || consumedFrame == Time.frameCount || OverSidebar(mouse) || OverPanels(mouse);
     }

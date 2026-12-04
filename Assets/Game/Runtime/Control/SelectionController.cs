@@ -72,7 +72,7 @@ namespace Game
         void ClickSelect(Vector2 screen, bool shift)
         {
             Unit hit = null;
-            if (Physics.Raycast(cam.ScreenPointToRay(screen), out var info, 500f))
+            if (InputGate.RaycastWorld(cam.ScreenPointToRay(screen), out var info))
                 hit = info.collider.GetComponentInParent<Unit>();
             if (!IsSelectable(hit, LocalTeam))
             {

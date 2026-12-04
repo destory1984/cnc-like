@@ -35,6 +35,16 @@ namespace Game
             Destroy(vis.GetComponent<Collider>());
             vis.transform.SetParent(go.transform, false);
             vis.transform.localScale = Vector3.one * (w.impactSize == ImpactSize.Large ? 0.5f : 0.25f);
+            p.UpdateLayer();
+        }
+
+        /// <summary>Shells are drawn only where the local player has sight.</summary>
+        void UpdateLayer()
+        {
+            int layer = FogPresenter.PositionShownToLocal(transform.position) ? 0 : FogPresenter.HiddenLayer;
+            if (gameObject.layer == layer) return;
+            gameObject.layer = layer;
+            foreach (Transform c in transform) c.gameObject.layer = layer;
         }
 
         void Update()
@@ -42,6 +52,7 @@ namespace Game
             if (weapon.splashRadius <= 0f && target != null) point = target.AimPoint;
             Vector3 pos = Vector3.MoveTowards(transform.position, point, weapon.projectileSpeed * Time.deltaTime);
             transform.position = pos;
+            UpdateLayer();
             if ((pos - point).sqrMagnitude < 0.01f)
             {
                 Hit(weapon, team, target, point);

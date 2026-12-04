@@ -211,5 +211,79 @@ namespace Game.Tests
             Assert.AreEqual(0, field.gameObject.layer, "once explored the patch stays drawn");
             Object.Destroy(field.gameObject);
         }
+
+        [UnityTest]
+        public IEnumerator Artillery_shoots_the_spotted_target_not_the_hidden_one()
+        {
+            var arty = UnitFactory.Spawn(TestData.Unit("arty"), 0, new Vector3(-25, 0, -15));
+            UnitFactory.Spawn(TestData.Unit("drone"), 0, new Vector3(5, 0, -15));
+            var hidden = UnitFactory.Spawn(TestData.Unit("rifle"), 1, new Vector3(-25, 0, -28));
+            var spotted = UnitFactory.Spawn(TestData.Unit("tank"), 1, new Vector3(0, 0, -15));
+            Unit firedAt = null;
+            arty.GetComponent<WeaponController>().Fired += t => { if (firedAt == null) firedAt = t; };
+            yield return null;
+            fog.Refresh();
+            Assert.IsFalse(fog.IsUnitVisibleTo(0, hidden));
+            Assert.IsTrue(fog.IsUnitVisibleTo(0, spotted));
+            float t0 = 0;
+            while (t0 < 3f && firedAt == null) { t0 += Time.deltaTime; yield return null; }
+            Assert.AreSame(spotted, firedAt, "artillery fires at what the drone spots");
+        }
+
+        [UnityTest]
+        public IEnumerator Hidden_shooter_shows_no_flash_and_hidden_shell()
+        {
+            AddPresenter();
+            var mine = UnitFactory.Spawn(TestData.Unit("tank"), 0, new Vector3(-20, 0, -15));
+            UnitFactory.Spawn(TestData.Unit("drone"), 1, new Vector3(-20, 0, -2));
+            var arty = UnitFactory.Spawn(TestData.Unit("arty"), 1, new Vector3(5, 0, -15));
+            bool fired = false, flash = false;
+            int shellLayer = -1;
+            arty.GetComponent<WeaponController>().Fired += t =>
+            {
+                fired = true;
+                flash = GameObject.Find("MuzzleFlash") != null;
+            };
+            yield return null;
+            fog.Refresh();
+            Assert.IsFalse(fog.IsUnitVisibleTo(0, arty), "artillery is hidden from us");
+            Assert.IsTrue(fog.IsUnitVisibleTo(1, mine), "their drone spots our tank");
+            float t0 = 0;
+            while (t0 < 3f && !fired) { t0 += Time.deltaTime; yield return null; }
+            Assert.IsTrue(fired);
+            Assert.IsFalse(flash, "no muzzle flash from a hidden shooter");
+            yield return null; // the shell is launched right after the Fired event
+            var shell = GameObject.Find("Projectile");
+            Assert.IsNotNull(shell);
+            shellLayer = shell.layer;
+            Assert.AreEqual(FogPresenter.HiddenLayer, shellLayer, "shell starts hidden");
+        }
+
+        [UnityTest]
+        public IEnumerator World_clicks_pass_through_hidden_units()
+        {
+            AddPresenter();
+            var enemy = UnitFactory.Spawn(TestData.Unit("tank"), 1, new Vector3(20, 0, -20));
+            UnitFactory.Spawn(TestData.Unit("rifle"), 0, new Vector3(-20, 0, -20));
+            yield return null;
+            fog.Refresh();
+            Physics.SyncTransforms();
+            var ray = new Ray(new Vector3(20, 30, -20), Vector3.down);
+            Assert.IsTrue(Physics.Raycast(ray, out var raw, 500f) && raw.collider.GetComponentInParent<Unit>() == enemy, "plain raycast hits the hidden tank");
+            Assert.IsTrue(InputGate.RaycastWorld(ray, out var hit));
+            Assert.IsNull(hit.collider.GetComponentInParent<Unit>(), "the click lands on the ground");
+            Assert.Less(hit.point.y, 0.1f);
+        }
+
+        [UnityTest]
+        public IEnumerator Sun_does_not_cast_hidden_shadows()
+        {
+            var sun = new GameObject("Sun").AddComponent<Light>();
+            sun.type = LightType.Directional;
+            AddPresenter();
+            yield return null;
+            Assert.AreEqual(0, sun.cullingMask & (1 << FogPresenter.HiddenLayer));
+            Object.Destroy(sun.gameObject);
+        }
     }
 }

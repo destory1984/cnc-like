@@ -22,6 +22,8 @@ namespace Game
         void OnFired(Unit target)
         {
             if (target == null) return;
+            // A shooter the player cannot see must not give itself away.
+            if (!FogPresenter.ShownToLocal(weapon.GetComponent<Unit>())) return;
             float s = FeedbackConfig.Active.Get(def.impactSize).scale;
             Vector3 muzzle = weapon.MuzzlePoint;
 

@@ -58,7 +58,7 @@ namespace Game
             ChaseCommanded(dt);
 
             if (CurrentTarget != null && cooldownLeft <= 0f && InRange(CurrentTarget)
-                && Visibility.Current.IsVisibleTo(self.Team, CurrentTarget.transform.position))
+                && Sees(CurrentTarget))
             {
                 cooldownLeft = Weapon.cooldown;
                 Fired?.Invoke(CurrentTarget);
@@ -72,6 +72,8 @@ namespace Game
         {
             UnitRegistry.EnemiesInRange(self.Team, transform.position, Weapon.range + 1f, enemies);
             cands.Clear();
+            // Only what the team can see is a candidate, so a hidden enemy never blocks a visible one.
+            for (int i = enemies.Count - 1; i >= 0; i--) if (!Sees(enemies[i])) enemies.RemoveAt(i);
             for (int i = 0; i < enemies.Count; i++)
             {
                 var e = enemies[i];
@@ -80,6 +82,13 @@ namespace Game
             int preferred = CommandedTarget != null ? enemies.IndexOf(CommandedTarget) : -1;
             int id = TargetSelector.Pick(transform.position, Weapon, cands, preferred);
             return id >= 0 ? enemies[id] : null;
+        }
+
+        /// <summary>Team sight, counting any corner of a building's footprint.</summary>
+        bool Sees(Unit t)
+        {
+            var fog = FogOfWar.Active;
+            return fog != null ? fog.IsUnitVisibleTo(self.Team, t) : Visibility.Current.IsVisibleTo(self.Team, t.transform.position);
         }
 
         bool InRange(Unit t) => TargetSelector.IsValid(transform.position, Weapon,

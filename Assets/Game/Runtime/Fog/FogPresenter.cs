@@ -51,6 +51,9 @@ namespace Game
         {
             if (cam == null) cam = Camera.main;
             if (cam != null) cam.cullingMask &= ~(1 << HiddenLayer);
+            // Lights must skip hidden objects too, or their shadows give them away.
+            foreach (var l in FindObjectsByType<Light>(FindObjectsSortMode.None))
+                if (l.type == LightType.Directional) l.cullingMask &= ~(1 << HiddenLayer);
         }
 
         void OnDestroy()
@@ -67,6 +70,13 @@ namespace Game
             var f = FogOfWar.Active;
             if (instance == null || f == null) return true;
             return f.IsUnitVisibleTo(instance.LocalTeam, u) || f.IsRemembered(instance.LocalTeam, u);
+        }
+
+        /// <summary>Whether a spot on the map is in the local player's sight (true when there is no fog).</summary>
+        public static bool PositionShownToLocal(Vector3 pos)
+        {
+            var f = FogOfWar.Active;
+            return instance == null || f == null || f.IsVisibleTo(instance.LocalTeam, pos);
         }
 
         /// <summary>Health bars only for units in sight right now, never for remembered ones.</summary>
