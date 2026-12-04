@@ -42,6 +42,15 @@ namespace Game
             }
         }
 
+        /// <summary>The unit a right-click attacks: a living enemy the team can see or remembers; otherwise null (move there).</summary>
+        public static Unit TargetFor(Unit hit, int team)
+        {
+            if (hit == null || hit.Team == team || hit.Health.IsDead) return null;
+            var fog = FogOfWar.Active;
+            if (fog != null && !fog.IsUnitVisibleTo(team, hit) && !fog.IsRemembered(team, hit)) return null;
+            return hit;
+        }
+
         protected virtual void OnRightClick(RaycastHit hit)
         {
             var minerals = hit.collider.GetComponentInParent<MineralField>();
@@ -50,8 +59,8 @@ namespace Game
                 CommandMarker.ShowMove(minerals.transform.position);
                 return;
             }
-            var target = hit.collider.GetComponentInParent<Unit>();
-            if (target != null && target.Team != selection.LocalTeam && !target.Health.IsDead)
+            var target = TargetFor(hit.collider.GetComponentInParent<Unit>(), selection.LocalTeam);
+            if (target != null)
             {
                 IssueAttack(selection.Selection.Items, target);
                 CommandMarker.ShowAttack(target);

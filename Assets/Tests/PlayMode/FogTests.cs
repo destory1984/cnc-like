@@ -113,5 +113,86 @@ namespace Game.Tests
             Assert.IsInstanceOf<AlwaysVisible>(Visibility.Current);
             Assert.IsNull(FogOfWar.Active);
         }
+
+        FogPresenter AddPresenter() => fogGo.AddComponent<FogPresenter>();
+
+        [UnityTest]
+        public IEnumerator Hidden_enemy_moves_to_hidden_layer()
+        {
+            var pres = AddPresenter();
+            var enemy = UnitFactory.Spawn(TestData.Unit("rifle"), 1, new Vector3(20, 0, -20));
+            var mine = UnitFactory.Spawn(TestData.Unit("rifle"), 0, new Vector3(-20, 0, -20));
+            yield return null;
+            fog.Refresh();
+            Assert.AreEqual(FogPresenter.HiddenLayer, enemy.gameObject.layer);
+            Assert.AreEqual(FogPresenter.HiddenLayer, enemy.GetComponentInChildren<Renderer>().gameObject.layer, "children too");
+            Assert.AreNotEqual(FogPresenter.HiddenLayer, mine.gameObject.layer);
+            Assert.IsFalse(FogPresenter.ShownToLocal(enemy));
+            mine.transform.position = new Vector3(15, 0, -20);
+            fog.Refresh();
+            Assert.AreEqual(0, enemy.gameObject.layer);
+            Assert.IsTrue(FogPresenter.ShownToLocal(enemy));
+        }
+
+        [UnityTest]
+        public IEnumerator Fog_texture_marks_unseen_black()
+        {
+            var pres = AddPresenter();
+            UnitFactory.Spawn(TestData.Unit("rifle"), 0, new Vector3(-20, 0, -20));
+            yield return null;
+            fog.Refresh();
+            var g = fog.Grid(0);
+            Assert.IsTrue(g.TryCell(new Vector3(-20, 0, -20), out int x, out int z));
+            Assert.Less(pres.FogTexture.GetPixel(x, z).a, 0.1f, "own unit's cell is clear");
+            Assert.Greater(pres.FogTexture.GetPixel(g.Width - 1, g.Height - 1).a, 0.9f, "far corner is black");
+        }
+
+        [UnityTest]
+        public IEnumerator Right_click_on_hidden_enemy_moves_instead()
+        {
+            AddPresenter();
+            var enemy = UnitFactory.Spawn(TestData.Unit("rifle"), 1, new Vector3(20, 0, -20));
+            var mine = UnitFactory.Spawn(TestData.Unit("rifle"), 0, new Vector3(-20, 0, -20));
+            yield return null;
+            fog.Refresh();
+            Assert.IsNull(CommandController.TargetFor(enemy, 0), "hidden enemy is not a target");
+            Assert.IsNull(CommandController.TargetFor(mine, 0), "own unit is not a target");
+            mine.transform.position = new Vector3(15, 0, -20);
+            fog.Refresh();
+            Assert.AreSame(enemy, CommandController.TargetFor(enemy, 0));
+        }
+
+        [UnityTest]
+        public IEnumerator Hidden_enemy_shows_no_health_bar()
+        {
+            AddPresenter();
+            var enemy = UnitFactory.Spawn(TestData.Unit("rifle"), 1, new Vector3(20, 0, -20));
+            UnitFactory.Spawn(TestData.Unit("rifle"), 0, new Vector3(-20, 0, -20));
+            yield return null;
+            fog.Refresh();
+            enemy.Health.TakeDamage(30f);
+            yield return null;
+            Assert.IsFalse(enemy.GetComponent<HealthBar>().Visible);
+        }
+
+        [UnityTest]
+        public IEnumerator Remembered_building_destroyed_while_unseen_no_exception()
+        {
+            AddPresenter();
+            var power = BuildingFactory.Spawn(TestData.Building("power"), 1, new Vector3(10, 0, -15), false);
+            var scout = UnitFactory.Spawn(TestData.Unit("rifle"), 0, new Vector3(3, 0, -15));
+            yield return null;
+            fog.Refresh();
+            scout.transform.position = new Vector3(-25, 0, -25);
+            fog.Refresh();
+            Assert.IsTrue(FogPresenter.ShownToLocal(power.Unit), "remembered building stays drawn");
+            Assert.IsFalse(FogPresenter.BarAllowed(power.Unit), "but without a health bar");
+            Object.Destroy(power.gameObject);
+            yield return null;
+            fog.Refresh();
+            yield return null;
+            fog.Refresh();
+            LogAssert.NoUnexpectedReceived();
+        }
     }
 }

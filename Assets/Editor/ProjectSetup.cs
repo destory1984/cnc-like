@@ -41,6 +41,7 @@ namespace Game.EditorTools
 
                 PlayerSettings.colorSpace = ColorSpace.Linear;
                 SetInputSystemOnly();
+                NameLayer(31, "FogHidden");
 
                 AssetDatabase.SaveAssets();
                 Debug.Log("ProjectSetup: done");
@@ -50,6 +51,14 @@ namespace Game.EditorTools
                 Debug.LogException(e);
                 EditorApplication.Exit(1);
             }
+        }
+
+        static void NameLayer(int index, string name)
+        {
+            var tags = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/TagManager.asset")[0]);
+            var layers = tags.FindProperty("layers");
+            layers.GetArrayElementAtIndex(index).stringValue = name;
+            tags.ApplyModifiedPropertiesWithoutUndo();
         }
 
         static void SetInputSystemOnly()

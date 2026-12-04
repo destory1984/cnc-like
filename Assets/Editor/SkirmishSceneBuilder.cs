@@ -27,6 +27,8 @@ namespace Game.EditorTools
             setup.feedback = AssetDatabase.LoadAssetAtPath<FeedbackConfig>(DefaultDataBuilder.FeedbackPath);
             setup.hq = B("hq");
             setup.harvester = U("harvester");
+            game.AddComponent<FogOfWar>();
+            game.AddComponent<FogPresenter>().cam = cam;
 
             var ghost = game.AddComponent<PlacementGhost>();
             ghost.cam = cam;

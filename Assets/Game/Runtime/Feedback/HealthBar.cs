@@ -65,7 +65,7 @@ namespace Game
         {
             if (unit == null || unit.Health == null) return;
             float frac = unit.Health.Fraction;
-            bool show = unit.Selected || frac < 0.999f;
+            bool show = (unit.Selected || frac < 0.999f) && FogPresenter.BarAllowed(unit);
             if (root.gameObject.activeSelf != show) root.gameObject.SetActive(show);
             if (!show) return;
 
