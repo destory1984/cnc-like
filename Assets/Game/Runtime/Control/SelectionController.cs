@@ -31,6 +31,14 @@ namespace Game
 
         static bool IsAlive(Unit u) => u != null && u.Health != null && !u.Health.IsDead;
 
+        /// <summary>Keeps only the selected units that match.</summary>
+        public void SelectOnly(System.Func<Unit, bool> keep)
+        {
+            var next = new List<Unit>();
+            foreach (var u in Selection.Items) if (u != null && keep(u)) next.Add(u);
+            Selection.Replace(next);
+        }
+
         void Awake()
         {
             if (cam == null) cam = Camera.main;
