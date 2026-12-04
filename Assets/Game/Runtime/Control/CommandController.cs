@@ -1,0 +1,74 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace Game
+{
+    /// <summary>Right-click orders for the current selection.</summary>
+    public class CommandController : MonoBehaviour
+    {
+        public SelectionController selection;
+        public Camera cam;
+
+        public const float AirSpacing = 3f;
+        public const float GroundGap = 0.8f;
+
+        void Awake()
+        {
+            if (cam == null) cam = Camera.main;
+            if (selection == null) selection = FindAnyObjectByType<SelectionController>();
+        }
+
+        void Update()
+        {
+            var mouse = Mouse.current;
+            if (mouse == null || cam == null || selection == null) return;
+            if (!mouse.rightButton.wasPressedThisFrame || selection.Selection.Items.Count == 0) return;
+            if (!Physics.Raycast(cam.ScreenPointToRay(mouse.position.ReadValue()), out var hit, 500f)) return;
+            OnRightClick(hit);
+        }
+
+        protected virtual void OnRightClick(RaycastHit hit)
+        {
+            IssueMove(selection.Selection.Items, hit.point);
+        }
+
+        /// <summary>Moves units to formation slots around dest; ground and air get separate formations.</summary>
+        public static void IssueMove(IReadOnlyList<Unit> units, Vector3 dest)
+        {
+            var ground = new List<Unit>();
+            var air = new List<Unit>();
+            float maxSize = 0f;
+            foreach (var u in units)
+            {
+                if (u == null || u.Mover == null) continue;
+                if (u.IsAir) air.Add(u);
+                else { ground.Add(u); maxSize = Mathf.Max(maxSize, u.Def.size.x, u.Def.size.z); }
+            }
+            Assign(ground, dest, maxSize + GroundGap);
+            Assign(air, dest, AirSpacing);
+        }
+
+        static void Assign(List<Unit> group, Vector3 dest, float spacing)
+        {
+            if (group.Count == 0) return;
+            Vector3 avg = Vector3.zero;
+            foreach (var u in group) avg += u.transform.position;
+            avg /= group.Count;
+            var slots = FormationPlanner.Slots(dest, dest - avg, group.Count, spacing);
+            var free = new List<Unit>(group);
+            foreach (var slot in slots)
+            {
+                int best = 0;
+                float bestD = float.MaxValue;
+                for (int i = 0; i < free.Count; i++)
+                {
+                    float d = (free[i].transform.position - slot).sqrMagnitude;
+                    if (d < bestD) { bestD = d; best = i; }
+                }
+                free[best].Mover.MoveTo(slot);
+                free.RemoveAt(best);
+            }
+        }
+    }
+}

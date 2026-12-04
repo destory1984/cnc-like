@@ -16,11 +16,7 @@ namespace Game.Tests
 
         public static Unit Spawn(UnitDef def, int team, Vector3 pos)
         {
-            var go = new GameObject($"{def.id}-{team}");
-            go.transform.position = pos;
-            var u = go.AddComponent<Unit>();
-            u.Init(def, team);
-            return u;
+            return UnitFactory.Spawn(def, team, pos);
         }
 
         public static void ClearAll()
