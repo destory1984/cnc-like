@@ -21,6 +21,7 @@ namespace Game
             }
             var u = go.AddComponent<Unit>();
             u.Init(def, team);
+            if (def.weapon != null) go.AddComponent<WeaponController>();
             return u;
         }
     }

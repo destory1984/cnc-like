@@ -30,7 +30,22 @@ namespace Game
 
         protected virtual void OnRightClick(RaycastHit hit)
         {
-            IssueMove(selection.Selection.Items, hit.point);
+            var target = hit.collider.GetComponentInParent<Unit>();
+            if (target != null && target.Team != selection.LocalTeam && !target.Health.IsDead)
+                IssueAttack(selection.Selection.Items, target);
+            else
+                IssueMove(selection.Selection.Items, hit.point);
+        }
+
+        /// <summary>Units that can hit the target attack it; the order is ignored by the rest.</summary>
+        public static void IssueAttack(IReadOnlyList<Unit> units, Unit target)
+        {
+            foreach (var u in units)
+            {
+                if (u == null) continue;
+                var w = u.GetComponent<WeaponController>();
+                if (w != null) w.SetCommandedTarget(target);
+            }
         }
 
         /// <summary>Moves units to formation slots around dest; ground and air get separate formations.</summary>
@@ -42,6 +57,8 @@ namespace Game
             foreach (var u in units)
             {
                 if (u == null || u.Mover == null) continue;
+                var w = u.GetComponent<WeaponController>();
+                if (w != null) w.ClearCommandedTarget();
                 if (u.IsAir) air.Add(u);
                 else { ground.Add(u); maxSize = Mathf.Max(maxSize, u.Def.size.x, u.Def.size.z); }
             }
