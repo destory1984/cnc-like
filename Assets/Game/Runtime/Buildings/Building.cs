@@ -48,7 +48,8 @@ namespace Game
             if (weapon.enabled != on) weapon.enabled = on;
         }
 
-        void Remove()
+        /// <summary>Takes the building off its team (power, registry) at once; safe to call more than once.</summary>
+        internal void Remove()
         {
             if (removed) return;
             removed = true;

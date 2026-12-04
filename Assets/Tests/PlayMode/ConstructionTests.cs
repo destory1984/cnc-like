@@ -48,6 +48,41 @@ namespace Game.Tests
         }
 
         [UnityTest]
+        public IEnumerator Cancelled_site_refunds_paid_and_frees_slot()
+        {
+            yield return null;
+            Assert.IsTrue(Builder.TryPlace(0, TestData.Building("power"), PowerSpot, out var site));
+            var cs = site.GetComponent<ConstructionSite>();
+            Time.timeScale = 4f;
+            float t = 0;
+            while (t < 2f) { t += Time.deltaTime; yield return null; }
+            Assert.Greater(cs.Progress.Paid, 0);
+            Assert.Less(TeamState.Get(0).Wallet.Credits, 5000);
+            Assert.IsTrue(Builder.CancelSite(0));
+            Assert.IsFalse(Builder.HasActiveSite(0), "slot free at once");
+            Assert.IsFalse(Builder.CancelSite(0), "second cancel does nothing");
+            Assert.AreEqual(5000, TeamState.Get(0).Wallet.Credits);
+            yield return null;
+            Assert.IsTrue(site == null, "site removed");
+            Assert.AreEqual(5000, TeamState.Get(0).Wallet.Credits, "no payment after cancel");
+        }
+
+        [UnityTest]
+        public IEnumerator Buildings_cannot_block_an_exit_pad()
+        {
+            yield return null;
+            BuildingFactory.Spawn(TestData.Building("refinery"), 0, new Vector3(10, 0, 10), false);
+            yield return null;
+            var power = TestData.Building("power");
+            // Refinery spans z 7.5..12.5 and docks trucks at z 5.5: a power plant just below covers the dock.
+            Assert.AreEqual(PlacementResult.Overlap, Builder.CheckFootprint(0, power, new Vector3(10, 0, 5), false, null));
+            Assert.AreEqual(PlacementResult.Ok, Builder.CheckFootprint(0, power, new Vector3(16, 0, 10), false, null));
+            // A new refinery may not put its own dock inside an existing building.
+            Assert.AreEqual(PlacementResult.Overlap,
+                Builder.CheckFootprint(0, TestData.Building("refinery"), new Vector3(10, 0, 18.5f), false, null));
+        }
+
+        [UnityTest]
         public IEnumerator Second_site_rejected_while_first_builds()
         {
             yield return null;

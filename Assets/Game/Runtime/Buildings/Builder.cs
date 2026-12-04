@@ -10,7 +10,10 @@ namespace Game
 
         static readonly List<Footprint> Own = new List<Footprint>();
         static readonly List<Footprint> All = new List<Footprint>();
+        static readonly List<Footprint> Solid = new List<Footprint>();
         static readonly Collider[] Hits = new Collider[16];
+        /// <summary>Width and depth of the clear pad kept in front of a building's exit (dock, factory door).</summary>
+        public const float ExitPadSize = 3f;
 
         public static int ActiveSites(int team)
         {
@@ -52,19 +55,34 @@ namespace Game
         {
             Own.Clear();
             All.Clear();
+            Solid.Clear();
             foreach (var u in UnitRegistry.All)
             {
                 if (u == null || !u.IsBuilding) continue;
                 var fp = Footprint.Of(u.transform.position, u.Def.size);
                 All.Add(fp);
+                Solid.Add(fp);
                 if (u.Team == team) Own.Add(fp);
+                // Exit pads count as occupied so nobody walls off a dock or a factory door.
+                var b = u.GetComponent<Building>();
+                if (b != null && HasExit(b.Def)) All.Add(Pad(b.ExitPoint));
             }
             // Sites still rising are registered with their team too (they are Units already, so covered above).
             var f = Footprint.Of(pos, def.size);
             var result = PlacementRules.Check(f, MapBounds, needOwnNearby ? (IReadOnlyList<Footprint>)Own : new[] { f }, All);
             if (result != PlacementResult.Ok) return result;
+            if (HasExit(def))
+            {
+                var pad = Pad(pos + def.exitOffset);
+                foreach (var s in Solid)
+                    if (pad.EdgeDistance(s) < PlacementRules.MinGap) return PlacementResult.Overlap;
+            }
             return Obstructed(pos, def.size, ignore) ? PlacementResult.Blocked : PlacementResult.Ok;
         }
+
+        static bool HasExit(BuildingDef d) => d != null && d.exitOffset != Vector3.zero;
+
+        static Footprint Pad(Vector3 exit) => new Footprint(new Vector2(exit.x, exit.z), new Vector2(ExitPadSize, ExitPadSize));
 
         static bool Obstructed(Vector3 pos, Vector3 size, Collider ignore)
         {
@@ -79,6 +97,14 @@ namespace Game
                 if (c.bounds.max.y > 0.1f) return true;
             }
             return false;
+        }
+
+        /// <summary>Cancels the team's rising site, refunding what it has paid so far.</summary>
+        public static bool CancelSite(int team)
+        {
+            var site = ActiveSite(team);
+            var cs = site != null ? site.GetComponent<ConstructionSite>() : null;
+            return cs != null && cs.Cancel();
         }
 
         public static bool TryPlace(int team, BuildingDef def, Vector3 pos, out Building site)

@@ -123,7 +123,9 @@ namespace Game
                     pressedAt[b] = Time.unscaledTime;
                     if (ghost != null) ghost.Begin(b);
                 }
+                if (building && Clicked(r, 1) && Builder.CancelSite(LocalTeam)) pressedAt[b] = Time.unscaledTime;
                 string text = $"{b.displayName}  ${b.cost}";
+                if (building) text += "\n  right click: cancel";
                 if (can == PlacementResult.MissingRequirement) text += "\n  needs " + Names(b.requires);
                 else if (can == PlacementResult.Busy && !building) text += "\n  busy";
                 DrawButton(r, text, ghost != null && ghost.Current == b, can == PlacementResult.Ok || building, progress, Pressed(b));

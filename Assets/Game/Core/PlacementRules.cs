@@ -34,7 +34,7 @@ namespace Game
     {
         /// <summary>New buildings must be within this distance of an own building's edge.</summary>
         public const float BuildRadius = 10f;
-        /// <summary>Buildings keep at least this gap so units can squeeze between them.</summary>
+        /// <summary>Minimum gap between buildings. Narrower than any unit, so paths go around a block of buildings, not between them.</summary>
         public const float MinGap = 0.5f;
 
         public static PlacementResult Check(Footprint f, Rect map, IReadOnlyList<Footprint> ownBuildings, IReadOnlyList<Footprint> allBuildings)

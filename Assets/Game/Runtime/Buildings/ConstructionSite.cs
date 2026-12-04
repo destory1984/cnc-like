@@ -24,9 +24,22 @@ namespace Game
             Apply();
         }
 
+        bool cancelled;
+
+        /// <summary>Stops construction, refunds what was paid and removes the site.</summary>
+        public bool Cancel()
+        {
+            if (cancelled || building == null) return false;
+            cancelled = true;
+            team.Wallet.Add(Progress.Paid);
+            building.Remove();
+            Destroy(building.gameObject);
+            return true;
+        }
+
         void Update()
         {
-            if (building == null || building.Unit.Health.IsDead) return;
+            if (cancelled || building == null || building.Unit.Health.IsDead) return;
             Progress.Tick(Time.deltaTime, team.Power.SpeedFactor, team.Wallet);
             float grown = Progress.Fraction - shownFraction;
             if (grown > 0f)

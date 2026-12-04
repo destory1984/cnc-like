@@ -46,6 +46,8 @@ namespace Game
             if (mat != null) Destroy(mat);
             box = null;
             InputGate.PlacementActive = false;
+            // Script order between this and the world controllers is undefined, so block the rest of this frame too.
+            InputGate.ConsumeClick();
         }
 
         void Update()

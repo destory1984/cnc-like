@@ -106,6 +106,18 @@ namespace Game.Tests
         }
 
         [UnityTest]
+        public IEnumerator Click_that_ends_placement_does_not_reach_the_world()
+        {
+            yield return Load();
+            var ghost = Object.FindAnyObjectByType<PlacementGhost>();
+            ghost.Begin(Def("power"));
+            ghost.Cancel();
+            Assert.IsTrue(InputGate.BlocksWorld(new Vector2(10, 10)), "same frame");
+            yield return null;
+            Assert.IsFalse(InputGate.BlocksWorld(new Vector2(10, 10)), "next frame");
+        }
+
+        [UnityTest]
         public IEnumerator Sidebar_and_ghost_exist_and_ghost_blocks_world_clicks()
         {
             yield return Load();
