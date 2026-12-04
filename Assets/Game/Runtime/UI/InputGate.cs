@@ -9,6 +9,8 @@ namespace Game
         /// <summary>Width in pixels of the right-hand sidebar; 0 when there is none.</summary>
         public static float SidebarWidth;
         static int consumedFrame = -1;
+        /// <summary>On-screen panels in GUI coordinates (y down); empty when absent.</summary>
+        public static Rect MinimapRect, PanelRect;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void Reset()
@@ -16,6 +18,7 @@ namespace Game
             PlacementActive = false;
             SidebarWidth = 0f;
             consumedFrame = -1;
+            MinimapRect = PanelRect = Rect.zero;
         }
 
         public static bool OverSidebar(Vector2 mouse) => SidebarWidth > 0f && mouse.x >= Screen.width - SidebarWidth;
@@ -23,6 +26,14 @@ namespace Game
         /// <summary>The UI used this frame's click (e.g. placing or cancelling a building); the world must ignore it.</summary>
         public static void ConsumeClick() => consumedFrame = Time.frameCount;
 
-        public static bool BlocksWorld(Vector2 mouse) => PlacementActive || consumedFrame == Time.frameCount || OverSidebar(mouse);
+        /// <summary>True when the screen-space mouse (y up) is over the minimap or the info panel.</summary>
+        public static bool OverPanels(Vector2 mouse)
+        {
+            var gui = new Vector2(mouse.x, Screen.height - mouse.y);
+            return MinimapRect.Contains(gui) || PanelRect.Contains(gui);
+        }
+
+        public static bool BlocksWorld(Vector2 mouse) =>
+            PlacementActive || consumedFrame == Time.frameCount || OverSidebar(mouse) || OverPanels(mouse);
     }
 }

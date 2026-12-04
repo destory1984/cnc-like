@@ -112,9 +112,9 @@ namespace Game.Tests
             var ghost = Object.FindAnyObjectByType<PlacementGhost>();
             ghost.Begin(Def("power"));
             ghost.Cancel();
-            Assert.IsTrue(InputGate.BlocksWorld(new Vector2(10, 10)), "same frame");
+            Assert.IsTrue(InputGate.BlocksWorld(new Vector2(Screen.width * 0.4f, Screen.height * 0.6f)), "same frame");
             yield return null;
-            Assert.IsFalse(InputGate.BlocksWorld(new Vector2(10, 10)), "next frame");
+            Assert.IsFalse(InputGate.BlocksWorld(new Vector2(Screen.width * 0.4f, Screen.height * 0.6f)), "next frame");
         }
 
         [UnityTest]

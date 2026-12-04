@@ -67,7 +67,7 @@ namespace Game
             box.transform.position = spot + Vector3.up * box.transform.localScale.y * 0.5f;
             mat.SetColor("_BaseColor", last == PlacementResult.Ok ? Good : Bad);
 
-            if (mouse.leftButton.wasPressedThisFrame && !InputGate.OverSidebar(mp))
+            if (mouse.leftButton.wasPressedThisFrame && !InputGate.OverSidebar(mp) && !InputGate.OverPanels(mp))
             {
                 if (Builder.TryPlace(LocalTeam, def, spot, out _)) Cancel();
             }

@@ -29,6 +29,10 @@ namespace Game.EditorTools
             setup.harvester = U("harvester");
             game.AddComponent<FogOfWar>();
             game.AddComponent<FogPresenter>().cam = cam;
+            var minimap = game.AddComponent<Minimap>();
+            minimap.cam = cam;
+            minimap.camCtl = cam.GetComponent<RtsCameraController>();
+            minimap.selection = sel;
 
             var ghost = game.AddComponent<PlacementGhost>();
             ghost.cam = cam;
