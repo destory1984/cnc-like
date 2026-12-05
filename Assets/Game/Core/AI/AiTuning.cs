@@ -11,6 +11,7 @@ namespace Game
         public const int MinPowerMargin = 20;
         public const int MaxPowerPlants = 6;
         public const int MaxHarvesters = 4;
+        public const int MaxDrones = 2; // alive + queued; one scouts, one strikes
         public const float ScoutStep = 16f;
         public const float SpotRingStep = 9f;
         public const int SpotRings = 5;

@@ -8,6 +8,8 @@ namespace Game
     public struct AiBaseView
     {
         public int Credits, PowerProduced, PowerConsumed, Harvesters;
+        /// <summary>Drones alive or queued.</summary>
+        public int Drones;
         public Func<string, int> Count;
     }
 
@@ -58,7 +60,8 @@ namespace Game
             switch (id)
             {
                 case "rifle": case "at_inf": return v.Count("barracks") > 0;
-                case "heli": case "drone": return v.Count("airfield") > 0;
+                case "drone": return v.Count("airfield") > 0 && v.Drones < AiTuning.MaxDrones;
+                case "heli": return v.Count("airfield") > 0;
                 default: return v.Count("factory") > 0;
             }
         }

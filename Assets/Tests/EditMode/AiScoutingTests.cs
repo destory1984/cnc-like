@@ -13,7 +13,7 @@ namespace Game.Tests
             var g = new FogGrid(Map, 2f);
             var from = new Vector2(170, 170);
             g.Reveal(from, 40f);
-            Assert.IsTrue(AiScouting.NextPoint(g, Map, from, out var p));
+            Assert.IsTrue(AiScouting.NextPoint(g, Map, from, null, out var p));
             Assert.AreEqual(FogState.Unseen, g.At(new Vector3(p.x, 0, p.y)));
             // No other unseen sample is closer.
             for (float x = AiTuning.ScoutStep * 0.5f; x < 200; x += AiTuning.ScoutStep)
@@ -28,7 +28,7 @@ namespace Game.Tests
         {
             var g = new FogGrid(Map, 2f);
             g.Reveal(new Vector2(100, 100), 200f);
-            Assert.IsFalse(AiScouting.NextPoint(g, Map, new Vector2(10, 10), out _));
+            Assert.IsFalse(AiScouting.NextPoint(g, Map, new Vector2(10, 10), null, out _));
         }
 
         [Test]
@@ -43,6 +43,19 @@ namespace Game.Tests
             Assert.IsTrue(a.HasValue && b.HasValue);
             Assert.AreNotEqual(FogState.Visible, g.At(new Vector3(a.Value.x, 0, a.Value.y)));
             Assert.AreNotEqual(a.Value, b.Value, "the patrol moves on");
+        }
+
+        [Test]
+        public void NextPoint_skips_unreachable_samples()
+        {
+            var g = new FogGrid(Map, 2f);
+            var from = new Vector2(170, 170);
+            g.Reveal(from, 40f);
+            Assert.IsTrue(AiScouting.NextPoint(g, Map, from, null, out var first));
+            var skip = new System.Collections.Generic.HashSet<Vector2> { first };
+            Assert.IsTrue(AiScouting.NextPoint(g, Map, from, skip, out var second));
+            Assert.AreNotEqual(first, second, "the unreachable point is passed over");
+            Assert.AreEqual(FogState.Unseen, g.At(new Vector3(second.x, 0, second.y)));
         }
     }
 }

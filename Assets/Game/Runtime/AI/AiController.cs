@@ -77,15 +77,20 @@ namespace Game
                 counts.TryGetValue(b.Def.id, out int n);
                 counts[b.Def.id] = n + 1;
             }
-            int harvesters = 0;
+            int harvesters = 0, drones = 0;
             foreach (var u in UnitRegistry.All)
-                if (u != null && u.Team == team && !u.Health.IsDead && u.GetComponent<Harvester>() != null) harvesters++;
+            {
+                if (u == null || u.Team != team || u.Health.IsDead) continue;
+                if (u.GetComponent<Harvester>() != null) harvesters++;
+                if (u.Def.id == "drone") drones++;
+            }
             return new AiBaseView
             {
                 Credits = State.Wallet.Credits,
                 PowerProduced = State.Power.Produced,
                 PowerConsumed = State.Power.Consumed,
                 Harvesters = harvesters,
+                Drones = drones,
                 Count = id => counts.TryGetValue(id, out int c) ? c : 0,
             };
         }
@@ -144,7 +149,10 @@ namespace Game
 
             foreach (var p in producers)
                 foreach (var item in p.Queue.Items)
+                {
                     if (item != null && item.id == "harvester") view.Harvesters++;
+                    if (item != null && item.id == "drone") view.Drones++;
+                }
 
             int budget = State.Wallet.Credits;
             int reserve = Reserve(view);
@@ -169,6 +177,7 @@ namespace Game
                 budget -= def.cost;
                 queued++;
                 if (def.id == "harvester") view.Harvesters++;
+                if (def.id == "drone") view.Drones++;
             }
         }
 

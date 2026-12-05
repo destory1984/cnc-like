@@ -122,5 +122,19 @@ namespace Game.Tests
             Assert.Less(Vector3.Distance(spots[0], basePos + new Vector3(-1, 0, -1).normalized * AiTuning.SpotRingStep), 0.01f,
                 "the first spot faces the map centre");
         }
+
+        [Test]
+        public void NextUnit_caps_drones()
+        {
+            var v = View(counts: new[] { ("barracks", 1), ("factory", 1), ("airfield", 1), ("refinery", 2) });
+            v.Harvesters = 4;
+            v.Drones = AiTuning.MaxDrones;
+            for (int i = 0; i < 18; i++)
+                Assert.AreNotEqual("drone", AiPlanner.NextUnit(v, default, i), $"army size {i}");
+            v.Drones = AiTuning.MaxDrones - 1;
+            bool any = false;
+            for (int i = 0; i < 18; i++) any |= AiPlanner.NextUnit(v, default, i) == "drone";
+            Assert.IsTrue(any, "below the cap drones still come");
+        }
     }
 }

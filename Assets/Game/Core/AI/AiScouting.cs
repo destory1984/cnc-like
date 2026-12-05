@@ -5,7 +5,8 @@ namespace Game
     /// <summary>Where a scout should look next: the nearest coarse sample of ground the team has never seen.</summary>
     public static class AiScouting
     {
-        public static bool NextPoint(FogGrid grid, Rect map, Vector2 from, out Vector2 point)
+        /// <param name="skip">Samples a scout could not reach; may be null.</param>
+        public static bool NextPoint(FogGrid grid, Rect map, Vector2 from, System.Collections.Generic.ICollection<Vector2> skip, out Vector2 point)
         {
             point = default;
             float best = float.MaxValue;
@@ -14,6 +15,7 @@ namespace Game
             for (float z = map.yMin + step * 0.5f; z < map.yMax; z += step)
             {
                 if (grid.At(new Vector3(x, 0f, z)) != FogState.Unseen) continue;
+                if (skip != null && skip.Contains(new Vector2(x, z))) continue;
                 float d = (new Vector2(x, z) - from).sqrMagnitude;
                 if (d >= best) continue;
                 best = d;

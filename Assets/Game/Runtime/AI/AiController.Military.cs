@@ -92,6 +92,15 @@ namespace Game
             GatherHome();
         }
 
+        const float UnreachableMargin = 6f;
+        readonly HashSet<Vector2> unreachable = new HashSet<Vector2>();
+
+        static float FlatDistance(Vector3 a, Vector3 b)
+        {
+            a.y = b.y = 0f;
+            return Vector3.Distance(a, b);
+        }
+
         void Scout()
         {
             if (scout == null || scout.Health.IsDead)
@@ -106,14 +115,17 @@ namespace Game
             if (scout == null || scout.Mover == null || scout.Mover.IsMoving) return;
             var fog = FogOfWar.Active;
             if (fog == null) return;
+            // Stopped well short of the last point: it cannot be reached (a rock, a cliff). Never send it there again.
+            if (ScoutDestination.HasValue && FlatDistance(scout.transform.position, ScoutDestination.Value) > UnreachableMargin)
+                unreachable.Add(new Vector2(ScoutDestination.Value.x, ScoutDestination.Value.z));
             var grid = fog.Grid(team);
             var p = scout.transform.position;
             Vector3 dest;
             // The map is mirrored, so the enemy most likely started opposite our base: look there first.
             var c = fog.Map.center;
             var guess = new Vector3(2f * c.x - basePos.x, 0f, 2f * c.y - basePos.z);
-            if (Intel.Count == 0 && grid.At(guess) == FogState.Unseen) dest = guess;
-            else if (AiScouting.NextPoint(grid, fog.Map, new Vector2(p.x, p.z), out var next)) dest = new Vector3(next.x, 0f, next.y);
+            if (Intel.Count == 0 && grid.At(guess) == FogState.Unseen && !unreachable.Contains(new Vector2(guess.x, guess.z))) dest = guess;
+            else if (AiScouting.NextPoint(grid, fog.Map, new Vector2(p.x, p.z), unreachable, out var next)) dest = new Vector3(next.x, 0f, next.y);
             else
             {
                 // Everything has been seen once: patrol ground nobody is watching, so new buildings get found.

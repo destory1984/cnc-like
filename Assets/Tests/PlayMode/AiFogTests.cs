@@ -209,5 +209,22 @@ namespace Game.Tests
             yield return new WaitForSeconds(0.5f);
             Assert.IsTrue(aa.All(a => a.Mover.IsMoving), "anti-air escorts the wave instead of idling");
         }
+
+        [UnityTest]
+        public IEnumerator Scout_gives_up_on_unreachable_point()
+        {
+            var drone = UnitFactory.Spawn(TestData.Unit("drone"), 1, Base);
+            var ai = MakeAi();
+            yield return null;
+            fog.Refresh();
+            ai.Tick();
+            var first = ai.ScoutDestination.Value;
+            // The scout gets stuck far short of the point (as on a rock it cannot reach).
+            drone.Mover.Stop();
+            Assert.Greater(Vector3.Distance(drone.transform.position, first), 6f, "setup: stopped far from the point");
+            ai.Tick();
+            ai.Tick();
+            Assert.Greater(Vector3.Distance(ai.ScoutDestination.Value, first), 1f, "the scout tries somewhere else");
+        }
     }
 }
