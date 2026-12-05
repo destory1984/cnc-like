@@ -7,7 +7,7 @@ namespace Game
     /// The computer opponent. Ticks once a second; spends money only through Builder and Production,
     /// the same entry points the player's sidebar uses.
     /// </summary>
-    public class AiController : MonoBehaviour
+    public partial class AiController : MonoBehaviour
     {
         public int team = 1;
         public Vector3 basePos;
@@ -24,12 +24,12 @@ namespace Game
 
         float startTime;
         float tickLeft;
-        protected AiThreat threat;
+        AiThreat threat;
 
         public IReadOnlyList<Unit> Army => army;
         public float Clock => Time.time - startTime + timeOffset;
-        protected TeamState State => TeamState.Get(team);
-        protected Vector3 TowardCenter
+        TeamState State => TeamState.Get(team);
+        Vector3 TowardCenter
         {
             get
             {
@@ -61,14 +61,12 @@ namespace Game
         {
             if (buildingById.Count == 0 && unitById.Count == 0) OnEnable();
             var view = View();
+            Look();
             Build(view);
             RefreshArmy();
             Produce(view);
             Command();
         }
-
-        /// <summary>Military orders; added by the fog-aware part of the AI.</summary>
-        protected virtual void Command() { }
 
         AiBaseView View()
         {
