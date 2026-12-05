@@ -12,6 +12,7 @@ namespace Game
 
         float maxSpeed;
         float height;
+        float cruiseHeight;
         Vector3 velocity;
         Vector3 dest;
         bool moving;
@@ -22,7 +23,7 @@ namespace Game
         public void Configure(UnitDef def)
         {
             maxSpeed = def.speed;
-            height = def.flyHeight;
+            height = cruiseHeight = def.flyHeight;
             var p = transform.position;
             transform.position = new Vector3(p.x, height, p.z);
         }
@@ -32,6 +33,15 @@ namespace Game
             dest = new Vector3(target.x, height, target.z);
             moving = true;
         }
+
+        /// <summary>Climb or descend to this height (landing on a pad, a low strike run).</summary>
+        public void SetAltitude(float h)
+        {
+            height = h;
+            if (moving) dest.y = h;
+        }
+
+        public void ResetAltitude() => SetAltitude(cruiseHeight);
 
         public void Stop()
         {

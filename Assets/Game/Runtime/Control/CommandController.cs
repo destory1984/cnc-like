@@ -110,6 +110,12 @@ namespace Game
                 if (w != null) w.ClearCommandedTarget();
                 var h = u.GetComponent<Harvester>();
                 if (h != null) h.StopHarvesting();
+                var ammo = u.GetComponent<HeliAmmo>();
+                if (ammo != null)
+                {
+                    ammo.OrderedMove(dest);
+                    if (ammo.State != RearmState.Ready) continue; // finishes rearming first, then goes there
+                }
                 if (u.IsAir) air.Add(u);
                 else { ground.Add(u); maxSize = Mathf.Max(maxSize, u.Def.size.x, u.Def.size.z); }
             }

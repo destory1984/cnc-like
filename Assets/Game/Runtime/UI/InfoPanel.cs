@@ -66,6 +66,12 @@ namespace Game
               .Append(Mathf.CeilToInt(u.Health.Current)).Append('/').Append(Mathf.CeilToInt(u.Health.Max));
             var h = u.GetComponent<Harvester>();
             if (h != null && u.Def is HarvesterDef hd) sb.Append("\nLoad ").Append(Mathf.FloorToInt(h.Load)).Append('/').Append(hd.capacity);
+            var ammo = u.GetComponent<HeliAmmo>();
+            if (ammo != null)
+            {
+                sb.Append("\nAmmo ").Append(ammo.Ammo).Append('/').Append(ammo.Max);
+                if (ammo.State != RearmState.Ready) sb.Append("  (").Append(ammo.State).Append(')');
+            }
             var site = u.GetComponent<ConstructionSite>();
             if (site != null) sb.Append("\nBuilding ").Append(Mathf.FloorToInt(site.Progress.Fraction * 100f)).Append('%');
             var p = u.GetComponent<Producer>();

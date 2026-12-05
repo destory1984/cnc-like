@@ -24,13 +24,18 @@ namespace Game
         public Unit CommandedTarget { get; private set; }
         public event Action<Unit> Fired;
 
+        HeliAmmo ammo;
+
         void Awake() => self = GetComponent<Unit>();
+
+        void Start() => ammo = GetComponent<HeliAmmo>();
 
         WeaponDef Weapon => weapon != null ? weapon : (weapon = self.Def != null ? self.Def.weapon : null);
 
         public void SetCommandedTarget(Unit t)
         {
             if (t == null || Weapon == null || !DamageCalc.CanHit(Weapon, t.IsAir) || t.Team == self.Team) return;
+            if (ammo != null && !ammo.CanFire) return; // empty aircraft keep heading home
             CommandedTarget = t;
             retargetLeft = 0f;
             repathLeft = 0f;
@@ -57,12 +62,13 @@ namespace Game
 
             ChaseCommanded(dt);
 
-            if (CurrentTarget != null && cooldownLeft <= 0f && InRange(CurrentTarget)
+            if (CurrentTarget != null && cooldownLeft <= 0f && (ammo == null || ammo.CanFire) && InRange(CurrentTarget)
                 && Sees(CurrentTarget))
             {
                 cooldownLeft = Weapon.cooldown;
                 Fired?.Invoke(CurrentTarget);
                 Projectile.Launch(Weapon, self.Team, MuzzlePoint, CurrentTarget);
+                if (ammo != null) ammo.Spend();
             }
         }
 
