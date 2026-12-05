@@ -27,31 +27,53 @@ namespace Game
             float s = FeedbackConfig.Active.Get(def.impactSize).scale;
             Vector3 muzzle = weapon.MuzzlePoint;
 
-            var flash = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            flash.name = "MuzzleFlash";
-            Destroy(flash.GetComponent<Collider>());
+            var flash = FlashPool.Get();
             flash.transform.position = muzzle;
             flash.transform.localScale = Vector3.one * 0.35f * s;
-            flash.GetComponent<Renderer>().sharedMaterial = FlashMat();
-            var light = flash.AddComponent<Light>();
-            light.type = LightType.Point;
-            light.color = new Color(1f, 0.75f, 0.35f);
+            // Rifle fire is the most frequent event: no light for it, only for heavier guns.
+            var light = flash.GetComponent<Light>();
+            light.enabled = def.impactSize != ImpactSize.Small;
             light.range = 3f * s;
-            light.intensity = 3f;
-            Destroy(flash, FlashSeconds);
+            FlashPool.ReleaseAfter(flash, FlashSeconds);
 
             if (def.projectileSpeed <= 0f)
             {
-                var go = new GameObject("Tracer");
-                var lr = go.AddComponent<LineRenderer>();
-                lr.positionCount = 2;
+                var go = TracerPool.Get();
+                var lr = go.GetComponent<LineRenderer>();
                 lr.SetPosition(0, muzzle);
                 lr.SetPosition(1, target.AimPoint);
                 lr.startWidth = lr.endWidth = 0.05f * Mathf.Max(1f, s);
-                lr.sharedMaterial = TracerMat();
-                lr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                Destroy(go, TracerSeconds);
+                TracerPool.ReleaseAfter(go, TracerSeconds);
             }
+        }
+
+        static GameObjectPool flashPool, tracerPool;
+        public static GameObjectPool FlashPool => flashPool ??= new GameObjectPool("MuzzleFlash", CreateFlash);
+        public static GameObjectPool TracerPool => tracerPool ??= new GameObjectPool("Tracer", CreateTracer);
+
+        static GameObject CreateFlash()
+        {
+            var flash = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            flash.name = "MuzzleFlash";
+            Destroy(flash.GetComponent<Collider>());
+            var r = flash.GetComponent<Renderer>();
+            r.sharedMaterial = FlashMat();
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            var light = flash.AddComponent<Light>();
+            light.type = LightType.Point;
+            light.color = new Color(1f, 0.75f, 0.35f);
+            light.intensity = 3f;
+            return flash;
+        }
+
+        static GameObject CreateTracer()
+        {
+            var go = new GameObject("Tracer");
+            var lr = go.AddComponent<LineRenderer>();
+            lr.positionCount = 2;
+            lr.sharedMaterial = TracerMat();
+            lr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            return go;
         }
 
         static Material FlashMat()

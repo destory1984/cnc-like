@@ -104,20 +104,33 @@ namespace Game
             return ps;
         }
 
+        static GameObjectPool debrisPool;
+        /// <summary>Wreck chunks thrown by dying vehicles and buildings.</summary>
+        public static GameObjectPool DebrisPool => debrisPool ??= new GameObjectPool("Debris", CreateDebris);
+
+        static GameObject CreateDebris()
+        {
+            var c = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            c.name = "Debris";
+            c.GetComponent<Renderer>().sharedMaterial = Ensure().DebrisMat();
+            c.AddComponent<Rigidbody>();
+            return c;
+        }
+
         void SpawnDebris(Unit u)
         {
             int n = UnityEngine.Random.Range(4, 7);
             for (int i = 0; i < n; i++)
             {
-                var c = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                c.name = "Debris";
-                c.transform.position = u.AimPoint + UnityEngine.Random.insideUnitSphere * 0.5f;
+                var c = DebrisPool.Get();
+                c.transform.SetPositionAndRotation(u.AimPoint + UnityEngine.Random.insideUnitSphere * 0.5f, UnityEngine.Random.rotation);
                 c.transform.localScale = Vector3.one * UnityEngine.Random.Range(0.15f, 0.35f);
-                c.GetComponent<Renderer>().sharedMaterial = DebrisMat();
-                var rb = c.AddComponent<Rigidbody>();
+                var rb = c.GetComponent<Rigidbody>();
+                rb.position = c.transform.position;
+                rb.rotation = c.transform.rotation;
                 rb.linearVelocity = new Vector3(UnityEngine.Random.Range(-3f, 3f), UnityEngine.Random.Range(3f, 6f), UnityEngine.Random.Range(-3f, 3f));
                 rb.angularVelocity = UnityEngine.Random.insideUnitSphere * 10f;
-                Destroy(c, DebrisSeconds);
+                DebrisPool.ReleaseAfter(c, DebrisSeconds);
             }
         }
 

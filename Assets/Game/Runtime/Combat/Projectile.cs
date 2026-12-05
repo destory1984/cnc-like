@@ -19,44 +19,71 @@ namespace Game
         /// <summary>Raised on impact with the weapon and the impact point.</summary>
         public static event System.Action<WeaponDef, Vector3> Impact;
 
-        public static void Launch(WeaponDef w, int team, Vector3 from, Unit target)
+        static GameObjectPool pool;
+        /// <summary>Shells in flight and parked; shared by every weapon.</summary>
+        public static GameObjectPool Pool => pool ??= new GameObjectPool("Projectile", Create);
+
+        Transform visual;
+
+        public Unit Target => target;
+
+        static GameObject Create()
+        {
+            var go = new GameObject("Projectile");
+            var p = go.AddComponent<Projectile>();
+            var vis = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            Object.Destroy(vis.GetComponent<Collider>());
+            vis.transform.SetParent(go.transform, false);
+            p.visual = vis.transform;
+            return go;
+        }
+
+        /// <summary>Fires a shell, or hits at once for instant weapons (then returns null).</summary>
+        public static Projectile Launch(WeaponDef w, int team, Vector3 from, Unit target)
         {
             if (w.projectileSpeed <= 0f)
             {
                 Detonate(w, team, target.AimPoint, target);
-                return;
+                return null;
             }
-            var go = new GameObject("Projectile");
+            var go = Pool.Get();
             go.transform.position = from;
-            var p = go.AddComponent<Projectile>();
+            var p = go.GetComponent<Projectile>();
             p.weapon = w; p.team = team; p.target = target;
             p.point = w.splashRadius > 0f ? target.transform.position : target.AimPoint;
-            var vis = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            Destroy(vis.GetComponent<Collider>());
-            vis.transform.SetParent(go.transform, false);
-            vis.transform.localScale = Vector3.one * (w.impactSize == ImpactSize.Large ? 0.5f : 0.25f);
-            p.UpdateLayer();
+            p.visual.localScale = Vector3.one * (w.impactSize == ImpactSize.Large ? 0.5f : 0.25f);
+            p.SetLayer(FogPresenter.PositionShownToLocal(from) ? 0 : FogPresenter.HiddenLayer);
+            return p;
+        }
+
+        void SetLayer(int layer)
+        {
+            gameObject.layer = layer;
+            visual.gameObject.layer = layer;
         }
 
         /// <summary>Shells are drawn only where the local player has sight.</summary>
         void UpdateLayer()
         {
             int layer = FogPresenter.PositionShownToLocal(transform.position) ? 0 : FogPresenter.HiddenLayer;
-            if (gameObject.layer == layer) return;
-            gameObject.layer = layer;
-            foreach (Transform c in transform) c.gameObject.layer = layer;
+            if (gameObject.layer != layer) SetLayer(layer);
         }
 
         void Update()
         {
+            if (weapon == null) return;
             if (weapon.splashRadius <= 0f && target != null) point = target.AimPoint;
             Vector3 pos = Vector3.MoveTowards(transform.position, point, weapon.projectileSpeed * Time.deltaTime);
             transform.position = pos;
             UpdateLayer();
             if ((pos - point).sqrMagnitude < 0.01f)
             {
-                Detonate(weapon, team, point, target);
-                Destroy(gameObject);
+                var w = weapon;
+                var t = target;
+                weapon = null;
+                target = null;
+                Pool.Release(gameObject);
+                Detonate(w, team, point, t);
             }
         }
 
