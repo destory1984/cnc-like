@@ -52,6 +52,7 @@ namespace Game.Tests
             var timeline = new StringBuilder("[\n");
             bool[] factory = new bool[2];
             int[] peakArmy = new int[2];
+            float[] hoard = new float[2], worstHoard = new float[2];
             float t = 0f, nextLog = 0f;
             try
             {
@@ -63,6 +64,9 @@ namespace Game.Tests
                     {
                         factory[team] |= HasFactory(team);
                         peakArmy[team] = Mathf.Max(peakArmy[team], Army(team));
+                        // Review focus 3: money piling up while the army stays small.
+                        hoard[team] = TeamState.Get(team).Wallet.Credits > 3000 && Army(team) < 8 ? hoard[team] + Time.deltaTime : 0f;
+                        worstHoard[team] = Mathf.Max(worstHoard[team], hoard[team]);
                     }
                     if (t >= nextLog)
                     {
@@ -78,7 +82,7 @@ namespace Game.Tests
             {
                 Time.timeScale = 1f;
                 timeline.Append($"  {{\"end_minute\": {t / 60f:F1}, \"outcome_for_team0\": \"{match.Outcome}\", " +
-                    $"\"peak_army\": [{peakArmy[0]}, {peakArmy[1]}], \"factory\": [{factory[0].ToString().ToLower()}, {factory[1].ToString().ToLower()}]}}\n]\n");
+                    $"\"peak_army\": [{peakArmy[0]}, {peakArmy[1]}], \"worst_hoard_s\": [{worstHoard[0]:F0}, {worstHoard[1]:F0}], \"factory\": [{factory[0].ToString().ToLower()}, {factory[1].ToString().ToLower()}]}}\n]\n");
                 string path = Path.Combine(Application.dataPath, "..", "TestResults", "ai-vs-ai.json");
                 Directory.CreateDirectory(Path.GetDirectoryName(path));
                 File.WriteAllText(path, timeline.ToString());
@@ -88,6 +92,8 @@ namespace Game.Tests
             Assert.IsTrue(factory[0] && factory[1], "both sides built a factory");
             Assert.GreaterOrEqual(peakArmy[0], 8, "team 0 raised an army");
             Assert.GreaterOrEqual(peakArmy[1], 8, "team 1 raised an army");
+            Assert.Less(worstHoard[0], 180f, "team 0 sat on over 3000 credits with a small army");
+            Assert.Less(worstHoard[1], 180f, "team 1 sat on over 3000 credits with a small army");
         }
     }
 }

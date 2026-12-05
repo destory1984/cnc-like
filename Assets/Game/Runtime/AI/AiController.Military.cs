@@ -14,6 +14,8 @@ namespace Game
         public Vector3? ScoutDestination { get; private set; }
 
         readonly Dictionary<int, Unit> knownUnits = new Dictionary<int, Unit>();
+        int homePeak;
+        float homeGrewAt;
         readonly Dictionary<int, (int kind, float time)> seenMobiles = new Dictionary<int, (int, float)>();
         readonly HashSet<Unit> attackers = new HashSet<Unit>();
         readonly List<Unit> home = new List<Unit>();
@@ -162,11 +164,15 @@ namespace Game
 
         void Attack()
         {
-            if (AiPlanner.ShouldAttack(Clock, home.Count, Wave) && Intel.Count > 0)
+            // Track how long the army at home has gone without growing.
+            if (home.Count > homePeak) { homePeak = home.Count; homeGrewAt = Clock; }
+            if (AiPlanner.ShouldAttack(Clock, home.Count, Wave, Clock - homeGrewAt) && Intel.Count > 0)
             {
                 foreach (var u in home) attackers.Add(u);
                 home.Clear();
                 Wave++;
+                homePeak = 0;
+                homeGrewAt = Clock;
             }
             if (attackers.Count == 0) return;
             var lead = Centroid(attackers);
