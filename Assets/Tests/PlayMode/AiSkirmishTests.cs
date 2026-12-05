@@ -48,7 +48,8 @@ namespace Game.Tests
             yield return Load();
             Time.timeScale = 8f;
             float t = 0;
-            while (t < 150f) { t += Time.deltaTime; yield return null; }
+            while (t < 360f && !TeamState.Get(1).Buildings.Any(b => b != null && b.Def.id == "factory" && b.IsComplete)) { t += Time.deltaTime; yield return null; }
+            Assert.IsTrue(TeamState.Get(1).Buildings.Any(b => b != null && b.Def.id == "factory" && b.IsComplete), $"factory done within 6 minutes (t={t:0})");
             int buildings = TeamState.Get(1).Buildings.Count(b => b != null && b.Def.kind != BuildingKind.HQ);
             Assert.GreaterOrEqual(buildings, 3, "power, refinery and more");
             var ai = Object.FindAnyObjectByType<AiController>();

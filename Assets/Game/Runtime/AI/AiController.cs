@@ -142,7 +142,12 @@ namespace Game
             }
             if (producers.Count == 0) return;
 
+            foreach (var p in producers)
+                foreach (var item in p.Queue.Items)
+                    if (item != null && item.id == "harvester") view.Harvesters++;
+
             int budget = State.Wallet.Credits;
+            int reserve = Reserve(view);
             int tries = producers.Count * AiTuning.QueueDepth;
             for (int n = 0; n < tries; n++)
             {
@@ -154,12 +159,29 @@ namespace Game
                     var id = AiPlanner.NextUnit(view, threat, army.Count + queued + k);
                     if (id == null || !unitById.TryGetValue(id, out def)) continue;
                     room = RoomFor(def);
+                    // No producer can take a harvester now: let the rest of the mix through this tick.
+                    if (room == null && id == "harvester") view.Harvesters = int.MaxValue / 4;
                 }
-                if (room == null || budget < def.cost || !room.Enqueue(def)) return;
+                if (room == null) return;
+                // Save up for the next core building; harvesters pay for themselves and are exempt.
+                int keep = def.id == "harvester" ? 0 : reserve;
+                if (budget - def.cost < keep || !room.Enqueue(def)) return;
                 budget -= def.cost;
                 queued++;
                 if (def.id == "harvester") view.Harvesters++;
             }
+        }
+
+        static readonly string[] CoreBuildings = { "power", "refinery", "barracks", "factory", "airfield" };
+
+        /// <summary>Money kept back for the next core building, when it could be started right now.</summary>
+        int Reserve(AiBaseView view)
+        {
+            var id = AiPlanner.NextBuilding(view);
+            if (id == null || System.Array.IndexOf(CoreBuildings, id) < 0 || !buildingById.TryGetValue(id, out var def)) return 0;
+            def = Prerequisite(def, view);
+            if (def == null || Builder.CanStart(team, def) != PlacementResult.Ok) return 0;
+            return def.cost;
         }
 
         Producer RoomFor(UnitDef def)

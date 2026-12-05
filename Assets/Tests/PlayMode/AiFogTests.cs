@@ -146,5 +146,68 @@ namespace Game.Tests
             int defenders = rifles.Count(r => r.GetComponent<WeaponController>().CommandedTarget == tank);
             Assert.GreaterOrEqual(defenders, 2, "home guard goes for the raider");
         }
+
+        [UnityTest]
+        public IEnumerator Defenders_drop_raider_that_slips_into_fog()
+        {
+            var rifles = Squad("rifle", 3, Base);
+            var ai = MakeAi();
+            var tank = UnitFactory.Spawn(TestData.Unit("tank"), 0, Base + new Vector3(-6, 0, -2));
+            yield return null;
+            fog.Refresh();
+            ai.Tick();
+            Assert.IsTrue(rifles.Any(r => r.GetComponent<WeaponController>().CommandedTarget == tank), "chased while seen");
+            tank.transform.position = new Vector3(-25, 0, -25);
+            Physics.SyncTransforms();
+            yield return null;
+            fog.Refresh();
+            Assert.IsFalse(fog.IsUnitVisibleTo(1, tank));
+            ai.Tick();
+            Assert.IsTrue(rifles.All(r => r.GetComponent<WeaponController>().CommandedTarget == null), "no chase into the fog");
+        }
+
+        [UnityTest]
+        public IEnumerator Defends_harvester_far_from_base()
+        {
+            var rifles = Squad("rifle", 3, Base);
+            var ai = MakeAi();
+            var harv = UnitFactory.Spawn(TestData.Unit("harvester"), 1, new Vector3(-15, 0, 25));
+            harv.GetComponent<Harvester>().StopHarvesting();
+            var tank = UnitFactory.Spawn(TestData.Unit("tank"), 0, new Vector3(-12, 0, 22));
+            yield return null;
+            fog.Refresh();
+            Assert.Greater(Vector3.Distance(tank.transform.position, Base), AiTuning.DefendRadius);
+            for (int i = 0; i < 3; i++) ai.Tick();
+            Assert.IsTrue(rifles.Any(r => r.GetComponent<WeaponController>().CommandedTarget == tank), "the harvester is guarded too");
+        }
+
+        [UnityTest]
+        public IEnumerator Scout_first_heads_for_mirrored_start()
+        {
+            UnitFactory.Spawn(TestData.Unit("drone"), 1, Base);
+            var ai = MakeAi();
+            yield return null;
+            fog.Refresh();
+            ai.Tick();
+            Assert.IsTrue(ai.ScoutDestination.HasValue);
+            var mirror = new Vector3(-20, 0, -20);
+            Assert.Less(Vector3.Distance(ai.ScoutDestination.Value, mirror), AiTuning.ScoutStep, "looks where the enemy most likely started");
+        }
+
+        [UnityTest]
+        public IEnumerator Wave_units_that_cannot_hit_target_still_advance()
+        {
+            BuildingFactory.Spawn(TestData.Building("barracks"), 0, new Vector3(-20, 0, -20), false);
+            Squad("tank", 8, Base + new Vector3(-4, 0, -4));
+            var aa = Squad("aa", 2, Base + new Vector3(0, 0, 4));
+            var ai = MakeAi(1000f);
+            var spotter = UnitFactory.Spawn(TestData.Unit("rifle"), 1, new Vector3(-20, 0, -14));
+            yield return null;
+            fog.Refresh();
+            ai.Tick();
+            Assert.AreEqual(1, ai.Wave);
+            yield return new WaitForSeconds(0.5f);
+            Assert.IsTrue(aa.All(a => a.Mover.IsMoving), "anti-air escorts the wave instead of idling");
+        }
     }
 }

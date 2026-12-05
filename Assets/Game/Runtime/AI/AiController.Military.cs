@@ -21,6 +21,7 @@ namespace Game
         readonly List<int> forget = new List<int>();
         readonly List<Unit> one = new List<Unit>(1);
         Unit scout;
+        int patrolIndex;
 
         Vector3 Rally => basePos + TowardCenter * AiTuning.RallyDistance;
 
@@ -84,6 +85,7 @@ namespace Game
             attackers.RemoveWhere(u => u == null || u.Health.IsDead);
             foreach (var u in army) if (u != scout && !attackers.Contains(u)) home.Add(u);
 
+            Leash();
             Defend();
             Attack();
             Strike();
@@ -104,9 +106,21 @@ namespace Game
             if (scout == null || scout.Mover == null || scout.Mover.IsMoving) return;
             var fog = FogOfWar.Active;
             if (fog == null) return;
+            var grid = fog.Grid(team);
             var p = scout.transform.position;
-            if (!AiScouting.NextPoint(fog.Grid(team), fog.Map, new Vector2(p.x, p.z), out var next)) return;
-            var dest = new Vector3(next.x, 0f, next.y);
+            Vector3 dest;
+            // The map is mirrored, so the enemy most likely started opposite our base: look there first.
+            var c = fog.Map.center;
+            var guess = new Vector3(2f * c.x - basePos.x, 0f, 2f * c.y - basePos.z);
+            if (Intel.Count == 0 && grid.At(guess) == FogState.Unseen) dest = guess;
+            else if (AiScouting.NextPoint(grid, fog.Map, new Vector2(p.x, p.z), out var next)) dest = new Vector3(next.x, 0f, next.y);
+            else
+            {
+                // Everything has been seen once: patrol ground nobody is watching, so new buildings get found.
+                var patrol = AiScouting.PatrolPoint(grid, fog.Map, patrolIndex++);
+                if (!patrol.HasValue) return;
+                dest = new Vector3(patrol.Value.x, 0f, patrol.Value.y);
+            }
             ScoutDestination = dest;
             one.Clear();
             one.Add(scout);
@@ -116,10 +130,11 @@ namespace Game
         void Defend()
         {
             Unit raider = null;
-            float best = AiTuning.DefendRadius * AiTuning.DefendRadius;
+            float best = float.MaxValue;
             foreach (var u in UnitRegistry.All)
             {
                 if (u == null || u.Team == team || u.Team < 0 || u.Health.IsDead || !Sees(u)) continue;
+                if (!Guarded(u.transform.position, 0f)) continue;
                 float d = (u.transform.position - basePos).sqrMagnitude;
                 if (d < best) { best = d; raider = u; }
             }
@@ -152,11 +167,16 @@ namespace Game
             var list = new List<Unit>(attackers);
             if (target != null && !target.Health.IsDead)
             {
+                var escorts = new List<Unit>();
                 foreach (var u in list)
                 {
                     var w = u.GetComponent<WeaponController>();
                     if (w != null && w.CommandedTarget == null) w.SetCommandedTarget(target);
+                    // Anti-air (cannot hit ground) and empty helis refuse the order: they escort the wave instead.
+                    if ((w == null || w.CommandedTarget == null) && u.Mover != null && !u.Mover.IsMoving
+                        && (u.transform.position - pos).sqrMagnitude > 64f) escorts.Add(u);
                 }
+                if (escorts.Count > 0) CommandController.IssueMove(escorts, pos);
             }
             else
             {
@@ -197,6 +217,41 @@ namespace Game
                 if ((u.transform.position - rally).sqrMagnitude > 100f) idle.Add(u);
             }
             if (idle.Count > 0) CommandController.IssueMove(idle, rally);
+        }
+
+        /// <summary>Near the base, or near any own building or harvester (plus margin).</summary>
+        bool Guarded(Vector3 p, float margin)
+        {
+            float r = AiTuning.DefendRadius + margin;
+            if ((p - basePos).sqrMagnitude < r * r) return true;
+            float g = (AiTuning.GuardRadius + margin) * (AiTuning.GuardRadius + margin);
+            foreach (var u in UnitRegistry.All)
+            {
+                if (u == null || u.Team != team || u.Health.IsDead) continue;
+                if (!u.IsBuilding && u.GetComponent<Harvester>() == null) continue;
+                if ((u.transform.position - p).sqrMagnitude < g) return true;
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// Commanded targets are chased by their true position, so a mobile target that slipped out of sight
+        /// is dropped; defenders also let go of a raider that left the guarded area.
+        /// </summary>
+        void Leash()
+        {
+            foreach (var u in army)
+            {
+                var w = u.GetComponent<WeaponController>();
+                var t = w != null ? w.CommandedTarget : null;
+                if (t == null || t.IsBuilding) continue;
+                bool defender = !attackers.Contains(u);
+                if (!Sees(t) || (defender && !Guarded(t.transform.position, AiTuning.LeashMargin)))
+                {
+                    w.ClearCommandedTarget();
+                    if (u.Mover != null) u.Mover.Stop();
+                }
+            }
         }
 
         static Vector3 Centroid(HashSet<Unit> units)

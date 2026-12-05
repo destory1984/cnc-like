@@ -114,5 +114,37 @@ namespace Game.Tests
             for (int i = 0; i < 3; i++) ai.Tick();
             Assert.AreEqual(0, barracks.GetComponent<Producer>().Queue.Items.Count);
         }
+
+        [UnityTest]
+        public IEnumerator Production_saves_for_next_building()
+        {
+            Complete("hq", Base);
+            Complete("power", Base + new Vector3(-9, 0, 0));
+            Complete("refinery", Base + new Vector3(9, 0, -2));
+            var barracks = Complete("barracks", Base + new Vector3(0, 0, 9));
+            var ai = MakeAi(1000);
+            yield return null;
+            ai.Tick();
+            Assert.AreEqual(0, barracks.GetComponent<Producer>().Queue.Items.Count, "saving 1500 for the factory");
+            TeamState.Get(1).Wallet.Add(700);
+            ai.Tick();
+            Assert.Greater(barracks.GetComponent<Producer>().Queue.Items.Count, 0, "spends what is above the reserve");
+        }
+
+        [UnityTest]
+        public IEnumerator Harvester_wait_does_not_block_barracks()
+        {
+            Complete("hq", Base);
+            Complete("power", Base + new Vector3(-9, 0, 0));
+            Complete("power", Base + new Vector3(-9, 0, -9));
+            Complete("refinery", Base + new Vector3(9, 0, -2));
+            Complete("refinery", Base + new Vector3(18, 0, -2));
+            BuildingFactory.Spawn(TestData.Building("factory"), 1, Base + new Vector3(0, 0, -12), true); // still rising
+            var barracks = Complete("barracks", Base + new Vector3(0, 0, 9));
+            var ai = MakeAi(9000);
+            yield return null;
+            ai.Tick();
+            Assert.Greater(barracks.GetComponent<Producer>().Queue.Items.Count, 0, "infantry while no factory can take a harvester");
+        }
     }
 }

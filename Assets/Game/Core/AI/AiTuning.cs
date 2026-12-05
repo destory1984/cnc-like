@@ -17,6 +17,10 @@ namespace Game
         public const int SpotsPerRing = 12;
         public const int QueueDepth = 2;
         public const float DefendRadius = 30f;
+        /// <summary>Enemies this close to any own building or harvester are fought as raiders.</summary>
+        public const float GuardRadius = 15f;
+        /// <summary>Defenders give up a raider that gets this much farther than the guarded area.</summary>
+        public const float LeashMargin = 15f;
         public const float ThreatMemorySeconds = 60f;
         public const float RallyDistance = 14f;
         public const float DroneStrikeRange = 25f;

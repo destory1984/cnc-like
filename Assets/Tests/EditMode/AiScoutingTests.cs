@@ -30,5 +30,19 @@ namespace Game.Tests
             g.Reveal(new Vector2(100, 100), 200f);
             Assert.IsFalse(AiScouting.NextPoint(g, Map, new Vector2(10, 10), out _));
         }
+
+        [Test]
+        public void Patrol_when_all_explored_picks_unwatched_ground()
+        {
+            var g = new FogGrid(Map, 2f);
+            g.Reveal(new Vector2(100, 100), 300f);
+            g.BeginTick();                      // everything explored, nothing in sight
+            g.Reveal(new Vector2(170, 170), 30f); // only home is watched
+            var a = AiScouting.PatrolPoint(g, Map, 0);
+            var b = AiScouting.PatrolPoint(g, Map, 1);
+            Assert.IsTrue(a.HasValue && b.HasValue);
+            Assert.AreNotEqual(FogState.Visible, g.At(new Vector3(a.Value.x, 0, a.Value.y)));
+            Assert.AreNotEqual(a.Value, b.Value, "the patrol moves on");
+        }
     }
 }
