@@ -24,6 +24,7 @@ namespace Game
             if (def is HarvesterDef) go.AddComponent<Harvester>();
             if (def is DeployableDef) go.AddComponent<Deployer>();
             if (def.ammo > 0) go.AddComponent<HeliAmmo>().Init(def);
+            if (def.special != null) go.AddComponent<DroneStrike>();
             go.AddComponent<HitFlash>().Bind(u);
             go.AddComponent<HealthBar>().Bind(u);
             if (def.weapon != null)

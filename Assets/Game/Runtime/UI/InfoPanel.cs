@@ -72,6 +72,7 @@ namespace Game
                 sb.Append("\nAmmo ").Append(ammo.Ammo).Append('/').Append(ammo.Max);
                 if (ammo.State != RearmState.Ready) sb.Append("  (").Append(ammo.State).Append(')');
             }
+            if (u.GetComponent<DroneStrike>() != null) sb.Append("\nX: strike (then click a target)");
             var site = u.GetComponent<ConstructionSite>();
             if (site != null) sb.Append("\nBuilding ").Append(Mathf.FloorToInt(site.Progress.Fraction * 100f)).Append('%');
             var p = u.GetComponent<Producer>();

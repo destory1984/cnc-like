@@ -23,7 +23,7 @@ namespace Game
         {
             if (w.projectileSpeed <= 0f)
             {
-                Hit(w, team, target, target.AimPoint);
+                Detonate(w, team, target.AimPoint, target);
                 return;
             }
             var go = new GameObject("Projectile");
@@ -55,12 +55,13 @@ namespace Game
             UpdateLayer();
             if ((pos - point).sqrMagnitude < 0.01f)
             {
-                Hit(weapon, team, target, point);
+                Detonate(weapon, team, point, target);
                 Destroy(gameObject);
             }
         }
 
-        static void Hit(WeaponDef w, int team, Unit target, Vector3 at)
+        /// <summary>Applies a weapon's hit at a point: splash to ground enemies around it, or direct damage to the target.</summary>
+        public static void Detonate(WeaponDef w, int team, Vector3 at, Unit target)
         {
             Impact?.Invoke(w, at);
             var table = CombatRules.Table;

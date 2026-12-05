@@ -21,16 +21,87 @@ namespace Game
             if (selection == null) selection = FindAnyObjectByType<SelectionController>();
         }
 
+        /// <summary>X arms a strike for the selected drones; the next left click picks the target.</summary>
+        public const Key StrikeKey = Key.X;
+
+        bool targeting;
+
+        void OnDisable() => CancelStrikeTargeting();
+
+        /// <summary>Enters strike targeting if any selected unit is a drone. Plays a click or a refusal.</summary>
+        public bool BeginStrikeTargeting()
+        {
+            bool any = false;
+            if (selection != null)
+                foreach (var u in selection.Selection.Items)
+                    if (u != null && u.GetComponent<DroneStrike>() != null) any = true;
+            UiSound.Play(any ? UiCue.Click : UiCue.Deny);
+            targeting = any;
+            InputGate.TargetingActive = any;
+            return any;
+        }
+
+        public void CancelStrikeTargeting()
+        {
+            if (!targeting) return;
+            targeting = false;
+            InputGate.TargetingActive = false;
+            InputGate.ConsumeClick();
+        }
+
         void Update()
         {
             var mouse = Mouse.current;
             if (mouse == null || cam == null || selection == null) return;
             var kb = Keyboard.current;
             if (kb != null && kb[DeployKey].wasPressedThisFrame) DeploySelected();
+            if (kb != null && kb[StrikeKey].wasPressedThisFrame) BeginStrikeTargeting();
+            if (targeting)
+            {
+                UpdateTargeting(mouse, kb);
+                return;
+            }
             if (!mouse.rightButton.wasPressedThisFrame || selection.Selection.Items.Count == 0) return;
             if (InputGate.BlocksWorld(mouse.position.ReadValue())) return;
             if (!InputGate.RaycastWorld(cam.ScreenPointToRay(mouse.position.ReadValue()), out var hit)) return;
             OnRightClick(hit);
+        }
+
+        void UpdateTargeting(Mouse mouse, Keyboard kb)
+        {
+            if (selection.Selection.Items.Count == 0 || mouse.rightButton.wasPressedThisFrame
+                || (kb != null && kb.escapeKey.wasPressedThisFrame))
+            {
+                CancelStrikeTargeting();
+                return;
+            }
+            if (!mouse.leftButton.wasPressedThisFrame) return;
+            var mp = mouse.position.ReadValue();
+            if (InputGate.OverSidebar(mp) || InputGate.OverPanels(mp)) return;
+            if (!InputGate.RaycastWorld(cam.ScreenPointToRay(mp), out var hit)) return;
+            var target = TargetFor(hit.collider.GetComponentInParent<Unit>(), selection.LocalTeam);
+            var point = target != null ? target.transform.position : hit.point;
+            if (IssueStrike(selection.Selection.Items, target, point) > 0)
+            {
+                if (target != null) CommandMarker.ShowAttack(target);
+                else CommandMarker.ShowMove(point);
+            }
+            CancelStrikeTargeting();
+        }
+
+        /// <summary>Sends every drone in the list on a strike run; other units ignore it. Returns how many went.</summary>
+        public static int IssueStrike(IReadOnlyList<Unit> units, Unit target, Vector3 point)
+        {
+            int n = 0;
+            foreach (var u in units)
+            {
+                if (u == null || u.Health.IsDead) continue;
+                var s = u.GetComponent<DroneStrike>();
+                if (s == null || s.Active) continue;
+                s.Begin(target, point);
+                n++;
+            }
+            return n;
         }
 
         void DeploySelected()

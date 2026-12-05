@@ -6,6 +6,8 @@ namespace Game
     public static class InputGate
     {
         public static bool PlacementActive;
+        /// <summary>A unit order is waiting for a target click (drone strike).</summary>
+        public static bool TargetingActive;
         /// <summary>Width in pixels of the right-hand sidebar; 0 when there is none.</summary>
         public static float SidebarWidth;
         static int consumedFrame = -1;
@@ -16,6 +18,7 @@ namespace Game
         static void Reset()
         {
             PlacementActive = false;
+            TargetingActive = false;
             SidebarWidth = 0f;
             consumedFrame = -1;
             MinimapRect = PanelRect = Rect.zero;
@@ -38,6 +41,6 @@ namespace Game
             Physics.Raycast(ray, out hit, 500f, ~(1 << FogPresenter.HiddenLayer), QueryTriggerInteraction.Ignore);
 
         public static bool BlocksWorld(Vector2 mouse) =>
-            PlacementActive || consumedFrame == Time.frameCount || OverSidebar(mouse) || OverPanels(mouse);
+            PlacementActive || TargetingActive || consumedFrame == Time.frameCount || OverSidebar(mouse) || OverPanels(mouse);
     }
 }
