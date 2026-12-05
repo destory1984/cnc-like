@@ -69,6 +69,27 @@ namespace Game.Tests
         }
 
         [UnityTest]
+        public IEnumerator Draw_plays_its_own_cue()
+        {
+            TeamState.ResetAll();
+            var arena = TestArena.Build();
+            var mine = BuildingFactory.Spawn(TestData.Building("hq"), 0, new Vector3(-15, 0, -15), false);
+            var theirs = BuildingFactory.Spawn(TestData.Building("hq"), 1, new Vector3(15, 0, 15), false);
+            var go = new GameObject("Match");
+            var match = go.AddComponent<MatchController>();
+            go.AddComponent<MatchEndScreen>();
+            yield return null;
+            mine.Unit.Health.TakeDamage(1e7f);
+            theirs.Unit.Health.TakeDamage(1e7f);
+            yield return null;
+            match.Check();
+            Assert.AreEqual(MatchOutcome.Draw, match.Outcome);
+            Assert.IsFalse(cues.Contains(UiCue.Defeat), "a draw is not a defeat");
+            Assert.Contains(UiCue.Draw, cues, "it has its own sound");
+            Object.Destroy(arena);
+        }
+
+        [UnityTest]
         public IEnumerator Skirmish_scene_has_match_end()
         {
             yield return LoadSkirmish();

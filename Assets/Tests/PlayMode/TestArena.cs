@@ -16,6 +16,7 @@ namespace Game.Tests
             // And its match referee would end an empty "match" and freeze time.
             foreach (var m in Object.FindObjectsByType<MatchController>(FindObjectsSortMode.None)) m.enabled = false;
             Time.timeScale = 1f;
+            InputGate.MatchOver = false;
         }
 
         public static GameObject Build(float gap = 6f)

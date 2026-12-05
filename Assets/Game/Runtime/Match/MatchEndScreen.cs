@@ -30,7 +30,7 @@ namespace Game
         {
             shownAt = Time.unscaledTime;
             pressed = -1;
-            UiSound.Play(o == MatchOutcome.Victory ? UiCue.Victory : UiCue.Defeat);
+            UiSound.Play(o == MatchOutcome.Victory ? UiCue.Victory : o == MatchOutcome.Draw ? UiCue.Draw : UiCue.Defeat);
         }
 
         bool Visible => Match != null && Match.Outcome != MatchOutcome.Ongoing;
@@ -99,6 +99,7 @@ namespace Game
         void OnGUI()
         {
             if (!Visible) return;
+            GUI.depth = -100; // above the sidebar, minimap and info panel
             GUI.enabled = true; // the sidebar disables its own GUI after the match
             EnsureStyles();
             float age = shownAt >= 0f ? Time.unscaledTime - shownAt : 10f;

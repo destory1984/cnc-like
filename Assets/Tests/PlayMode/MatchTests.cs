@@ -123,5 +123,22 @@ namespace Game.Tests
             Assert.AreEqual(1, match.Stats.Lost[1]);
             Assert.AreEqual(0, match.Stats.BuildingsLost[1]);
         }
+
+        [UnityTest]
+        public IEnumerator Disabled_referee_unfreezes_the_game()
+        {
+            var mine = Hq(0, new Vector3(-15, 0, -15));
+            var theirs = Hq(1, new Vector3(15, 0, 15));
+            StartMatch();
+            yield return null;
+            theirs.Unit.Health.TakeDamage(1e7f);
+            yield return null;
+            match.Check();
+            yield return new WaitForSecondsRealtime(MatchController.SlowSeconds + 0.2f);
+            Assert.AreEqual(0f, Time.timeScale, 0.001f, "setup: the battle has stopped");
+            match.enabled = false;
+            Assert.AreEqual(1f, Time.timeScale, 0.001f, "time runs again");
+            Assert.IsFalse(InputGate.MatchOver, "and input is back");
+        }
     }
 }

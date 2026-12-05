@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Game
 {
-    public enum UiCue { Click, Deny, Place, Coin, Victory, Defeat }
+    public enum UiCue { Click, Deny, Place, Coin, Victory, Defeat, Draw }
 
     /// <summary>Short interface sounds made in code (no audio files): a press, a refusal, a placement, money in.</summary>
     public class UiSound : MonoBehaviour
@@ -14,8 +14,8 @@ namespace Game
         public static event Action<UiCue> Played;
 
         static UiSound instance;
-        static readonly AudioClip[] Clips = new AudioClip[6];
-        static readonly float[] LastPlayed = { -1f, -1f, -1f, -1f, -1f, -1f };
+        static readonly AudioClip[] Clips = new AudioClip[7];
+        static readonly float[] LastPlayed = { -1f, -1f, -1f, -1f, -1f, -1f, -1f };
 
         AudioSource source;
 
@@ -63,6 +63,7 @@ namespace Game
                 case UiCue.Deny: data = Tone(0.15f, t => 140f, true); break;
                 case UiCue.Place: data = Tone(0.12f, t => Mathf.Lerp(90f, 50f, t), false); break;
                 case UiCue.Victory: data = Join(Tone(0.15f, t => 523f, false), Tone(0.15f, t => 659f, false), Tone(0.25f, t => 784f, false)); break;
+                case UiCue.Draw: data = Join(Tone(0.2f, t => 440f, false), Tone(0.3f, t => 440f, false)); break;
                 case UiCue.Defeat: data = Join(Tone(0.25f, t => 330f, true), Tone(0.35f, t => Mathf.Lerp(247f, 196f, t), true)); break;
                 default:
                     var a = Tone(0.06f, t => 1320f, false);

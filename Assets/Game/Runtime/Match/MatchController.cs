@@ -56,16 +56,17 @@ namespace Game
             Producer.Produced -= OnProduced;
             Unit.AnyDied -= OnDied;
             if (Active == this) Active = null;
+            RestoreIfEnded();
         }
 
-        void OnDestroy()
+        void OnDestroy() => RestoreIfEnded();
+
+        /// <summary>A referee that stops (disabled or destroyed) never leaves the game frozen or with input blocked.</summary>
+        void RestoreIfEnded()
         {
-            // Never leave the next scene (or test) frozen or with input blocked.
-            if (endedUnscaled >= 0f)
-            {
-                Time.timeScale = 1f;
-                InputGate.MatchOver = false;
-            }
+            if (endedUnscaled < 0f) return;
+            Time.timeScale = 1f;
+            InputGate.MatchOver = false;
         }
 
         void OnProduced(Unit u)
