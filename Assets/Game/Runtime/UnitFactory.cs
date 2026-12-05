@@ -32,6 +32,7 @@ namespace Game
                 var w = go.AddComponent<WeaponController>();
                 go.AddComponent<MuzzleFlash>().Bind(w, def.weapon);
             }
+            FogPresenter.HideIfUnseen(u);
             return u;
         }
     }

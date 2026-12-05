@@ -37,11 +37,17 @@ namespace Game
             return PlacementResult.Ok;
         }
 
-        public static PlacementResult CanPlace(int team, BuildingDef def, Vector3 pos)
+        /// <summary>
+        /// Full placement check. With previewForLocal, what the local player cannot see is left out,
+        /// so the build ghost never gives away a hidden enemy; the real placement still checks everything.
+        /// </summary>
+        public static PlacementResult CanPlace(int team, BuildingDef def, Vector3 pos, bool previewForLocal = false)
         {
             var start = CanStart(team, def);
-            return start != PlacementResult.Ok ? start : CheckFootprint(team, def, pos, needOwnNearby: true, ignore: null);
+            return start != PlacementResult.Ok ? start : CheckFootprint(team, def, pos, needOwnNearby: true, ignore: null, previewForLocal);
         }
+
+        static bool HiddenFromLocal(Unit u, int team) => u != null && u.Team != team && !FogPresenter.ShownToLocal(u);
 
         /// <summary>The site currently rising for this team, or null.</summary>
         public static Building ActiveSite(int team)
@@ -51,7 +57,7 @@ namespace Game
         }
 
         /// <summary>Map, overlap, base-radius (optional) and physical-obstacle checks.</summary>
-        public static PlacementResult CheckFootprint(int team, BuildingDef def, Vector3 pos, bool needOwnNearby, Collider ignore)
+        public static PlacementResult CheckFootprint(int team, BuildingDef def, Vector3 pos, bool needOwnNearby, Collider ignore, bool previewForLocal = false)
         {
             Own.Clear();
             All.Clear();
@@ -59,6 +65,7 @@ namespace Game
             foreach (var u in UnitRegistry.All)
             {
                 if (u == null || !u.IsBuilding) continue;
+                if (previewForLocal && HiddenFromLocal(u, team)) continue;
                 var fp = Footprint.Of(u.transform.position, u.Def.size);
                 All.Add(fp);
                 Solid.Add(fp);
@@ -77,14 +84,15 @@ namespace Game
                 foreach (var s in Solid)
                     if (pad.EdgeDistance(s) < PlacementRules.MinGap) return PlacementResult.Overlap;
             }
-            return Obstructed(pos, def.size, ignore) ? PlacementResult.Blocked : PlacementResult.Ok;
+            return Obstructed(pos, def.size, ignore, previewForLocal ? team : -1) ? PlacementResult.Blocked : PlacementResult.Ok;
         }
 
         static bool HasExit(BuildingDef d) => d != null && d.exitOffset != Vector3.zero;
 
         static Footprint Pad(Vector3 exit) => new Footprint(new Vector2(exit.x, exit.z), new Vector2(ExitPadSize, ExitPadSize));
 
-        static bool Obstructed(Vector3 pos, Vector3 size, Collider ignore)
+        /// <param name="previewTeam">When 0 or more, units hidden from the local player do not count.</param>
+        static bool Obstructed(Vector3 pos, Vector3 size, Collider ignore, int previewTeam)
         {
             Physics.SyncTransforms(); // units may have moved since the last physics step
             var center = new Vector3(pos.x, size.y * 0.5f, pos.z);
@@ -93,6 +101,7 @@ namespace Game
             {
                 var c = Hits[i];
                 if (c == ignore) continue;
+                if (previewTeam >= 0 && HiddenFromLocal(c.GetComponentInParent<Unit>(), previewTeam)) continue;
                 // The ground's top sits at y = 0; anything rising above it is an obstacle.
                 if (c.bounds.max.y > 0.1f) return true;
             }

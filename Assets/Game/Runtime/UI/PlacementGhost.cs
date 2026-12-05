@@ -77,7 +77,7 @@ namespace Game
             if (!new Plane(Vector3.up, Vector3.zero).Raycast(ray, out float t)) return;
             var p = ray.GetPoint(t);
             spot = new Vector3(Mathf.Round(p.x * 2f) / 2f, 0f, Mathf.Round(p.z * 2f) / 2f);
-            last = Builder.CanPlace(LocalTeam, def, spot);
+            last = Builder.CanPlace(LocalTeam, def, spot, previewForLocal: true);
             box.transform.position = spot + Vector3.up * box.transform.localScale.y * 0.5f;
             mat.SetColor("_BaseColor", last == PlacementResult.Ok ? Good : Bad);
 

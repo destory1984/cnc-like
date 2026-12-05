@@ -79,6 +79,13 @@ namespace Game
             return instance == null || f == null || f.IsVisibleTo(instance.LocalTeam, pos);
         }
 
+        /// <summary>Hides a new enemy unit at once if it is out of sight, so it is never drawn for a frame before the next refresh.</summary>
+        public static void HideIfUnseen(Unit u)
+        {
+            if (instance == null || FogOfWar.Active == null || u == null || u.Team == instance.LocalTeam) return;
+            if (!ShownToLocal(u)) SetLayer(u.transform, HiddenLayer);
+        }
+
         /// <summary>Health bars only for units in sight right now, never for remembered ones.</summary>
         public static bool BarAllowed(Unit u)
         {
