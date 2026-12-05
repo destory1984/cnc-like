@@ -73,8 +73,9 @@ namespace Game.Tests
         {
             yield return Load();
             var army = Block(Ids(("rifle", 10), ("tank", 6), ("at_inf", 4)), new Vector3(60, 0, 85), -3.5f);
-            // 20 units: 5x4 slots about 4.5 m apart, the corner slot is ~11 m from the centre.
-            yield return Run(60f, 13f, (army, new Vector3(60, 0, 125)));
+            // 20 units: 5x4 slots about 4.5 m apart, the corner slot is ~11 m from the centre,
+            // and a unit that gave way to a friend stays about 4 m off its slot.
+            yield return Run(60f, 16f, (army, new Vector3(60, 0, 125)));
         }
 
         [UnityTest, Timeout(180000)]
@@ -84,8 +85,8 @@ namespace Game.Tests
             var north = Ids(("rifle", 6), ("tank", 6));
             var south = Block(north, new Vector3(60, 0, 88), -3.5f);
             var fromNorth = Block(north, new Vector3(60, 0, 112), 3.5f);
-            // 12 units: 4x3 slots, corner ~8 m out.
-            yield return Run(75f, 11f, (south, new Vector3(60, 0, 125)), (fromNorth, new Vector3(60, 0, 75)));
+            // 12 units: 4x3 slots, corner ~8 m out, plus a give-way step.
+            yield return Run(75f, 13f, (south, new Vector3(60, 0, 125)), (fromNorth, new Vector3(60, 0, 75)));
         }
 
         [UnityTest, Timeout(180000)]
@@ -93,7 +94,7 @@ namespace Game.Tests
         {
             yield return Load();
             var group = Block(Ids(("harvester", 2), ("tank", 4)), new Vector3(140, 0, 88), -4f);
-            yield return Run(60f, 8f, (group, new Vector3(140, 0, 125)));
+            yield return Run(60f, 10f, (group, new Vector3(140, 0, 125)));
         }
     }
 }
