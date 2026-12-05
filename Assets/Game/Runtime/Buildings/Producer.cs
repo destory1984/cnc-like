@@ -9,6 +9,8 @@ namespace Game
         public const float RallyDistance = 4f;
 
         public ProductionQueue Queue { get; } = new ProductionQueue();
+        /// <summary>Raised for every unit a producer finishes.</summary>
+        public static event System.Action<Unit> Produced;
         public Vector3 RallyPoint { get; set; }
 
         Building building;
@@ -42,6 +44,7 @@ namespace Game
         {
             var u = UnitFactory.Spawn(def, building.Unit.Team, building.ExitPoint);
             if (u.Mover != null) u.Mover.MoveTo(RallyPoint);
+            Produced?.Invoke(u);
         }
     }
 

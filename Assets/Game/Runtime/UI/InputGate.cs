@@ -8,6 +8,8 @@ namespace Game
         public static bool PlacementActive;
         /// <summary>A unit order is waiting for a target click (drone strike).</summary>
         public static bool TargetingActive;
+        /// <summary>The match has ended; the battlefield and build menu take no more orders.</summary>
+        public static bool MatchOver;
         /// <summary>Width in pixels of the right-hand sidebar; 0 when there is none.</summary>
         public static float SidebarWidth;
         static int consumedFrame = -1;
@@ -19,6 +21,7 @@ namespace Game
         {
             PlacementActive = false;
             TargetingActive = false;
+            MatchOver = false;
             SidebarWidth = 0f;
             consumedFrame = -1;
             MinimapRect = PanelRect = Rect.zero;
@@ -41,6 +44,6 @@ namespace Game
             Physics.Raycast(ray, out hit, 500f, ~(1 << FogPresenter.HiddenLayer), QueryTriggerInteraction.Ignore);
 
         public static bool BlocksWorld(Vector2 mouse) =>
-            PlacementActive || TargetingActive || consumedFrame == Time.frameCount || OverSidebar(mouse) || OverPanels(mouse);
+            MatchOver || PlacementActive || TargetingActive || consumedFrame == Time.frameCount || OverSidebar(mouse) || OverPanels(mouse);
     }
 }

@@ -66,6 +66,8 @@ namespace Game
 
         void OnGUI()
         {
+            // After the match no more building or production orders.
+            GUI.enabled = !InputGate.MatchOver;
             EnsureStyles();
             float x = Screen.width - Width;
             GUI.color = new Color(0.08f, 0.09f, 0.1f, 0.92f);

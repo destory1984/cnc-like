@@ -52,7 +52,7 @@ namespace Game
         void Update()
         {
             var mouse = Mouse.current;
-            if (mouse == null || cam == null || selection == null) return;
+            if (mouse == null || cam == null || selection == null || InputGate.MatchOver) return;
             var kb = Keyboard.current;
             if (kb != null && kb[DeployKey].wasPressedThisFrame) DeploySelected();
             if (kb != null && kb[StrikeKey].wasPressedThisFrame) BeginStrikeTargeting();
