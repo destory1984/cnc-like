@@ -10,6 +10,8 @@ namespace Game.Tests
         {
             // A Skirmish scene loaded by an earlier test keeps its fog alive; arena tests start without fog.
             foreach (var f in Object.FindObjectsByType<FogOfWar>(FindObjectsSortMode.None)) f.enabled = false;
+            // Its AI opponent would start ordering team 1 units around in the arena.
+            foreach (var a in Object.FindObjectsByType<AiController>(FindObjectsSortMode.None)) a.enabled = false;
             var root = new GameObject("TestArena");
             Box(root, "Floor", new Vector3(0, -0.5f, 0), new Vector3(60, 1, 60));
             float half = (60f - gap) * 0.5f;

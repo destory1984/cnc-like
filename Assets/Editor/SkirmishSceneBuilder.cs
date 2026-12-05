@@ -45,6 +45,12 @@ namespace Game.EditorTools
             bar.vehicles = new[] { "harvester", "tank", "aa", "arty", "mcv" }.Select(U).ToArray();
             bar.air = new[] { "heli", "drone" }.Select(U).ToArray();
 
+            var ai = game.AddComponent<AiController>();
+            ai.team = 1;
+            ai.basePos = setup.team1Base;
+            ai.buildings = new[] { "hq" }.Select(B).Concat(bar.buildings).ToArray();
+            ai.units = bar.infantry.Concat(bar.vehicles).Concat(bar.air).ToArray();
+
             bool missing = setup.damageTable == null || setup.feedback == null || setup.hq == null || setup.harvester == null
                 || bar.buildings.Concat(bar.infantry).Concat(bar.vehicles).Concat(bar.air).Any(d => d == null);
             if (missing)
