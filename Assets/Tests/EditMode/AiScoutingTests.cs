@@ -1,0 +1,34 @@
+using NUnit.Framework;
+using UnityEngine;
+
+namespace Game.Tests
+{
+    public class AiScoutingTests
+    {
+        static readonly Rect Map = new Rect(0, 0, 200, 200);
+
+        [Test]
+        public void Scout_point_is_nearest_unseen()
+        {
+            var g = new FogGrid(Map, 2f);
+            var from = new Vector2(170, 170);
+            g.Reveal(from, 40f);
+            Assert.IsTrue(AiScouting.NextPoint(g, Map, from, out var p));
+            Assert.AreEqual(FogState.Unseen, g.At(new Vector3(p.x, 0, p.y)));
+            // No other unseen sample is closer.
+            for (float x = AiTuning.ScoutStep * 0.5f; x < 200; x += AiTuning.ScoutStep)
+            for (float z = AiTuning.ScoutStep * 0.5f; z < 200; z += AiTuning.ScoutStep)
+                if (g.At(new Vector3(x, 0, z)) == FogState.Unseen)
+                    Assert.GreaterOrEqual(Vector2.Distance(new Vector2(x, z), from), Vector2.Distance(p, from) - 0.01f);
+            Assert.Greater(Vector2.Distance(p, from), 40f);
+        }
+
+        [Test]
+        public void Scout_none_when_all_explored()
+        {
+            var g = new FogGrid(Map, 2f);
+            g.Reveal(new Vector2(100, 100), 200f);
+            Assert.IsFalse(AiScouting.NextPoint(g, Map, new Vector2(10, 10), out _));
+        }
+    }
+}
