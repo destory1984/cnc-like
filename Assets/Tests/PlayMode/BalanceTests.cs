@@ -65,6 +65,16 @@ namespace Game.Tests
 
         [UnityTest, Timeout(120000)]
         public IEnumerator Mixed_army_beats_all_tanks() => Expect(Balanced(), A("tank"), "mixed > all tanks");
+
+        /// <summary>The simulator favours neither side: swap the armies and the same unit type still wins.</summary>
+        [UnityTest, Timeout(120000)]
+        public IEnumerator Swapping_sides_keeps_the_winner()
+        {
+            var r = new BattleSim.Result();
+            yield return BattleSim.Run(A("tank"), A("at_inf"), r);
+            Debug.Log($"[balance] tank (A) vs at_inf (B): {r}");
+            Assert.Greater(r.SurvivingB, r.SurvivingA, $"AT infantry win from side B too ({r})");
+        }
     }
 }
 #endif
