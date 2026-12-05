@@ -66,8 +66,11 @@ namespace Game
             }
         }
 
-        public static bool ShouldAttack(float time, int armySize, int wave) =>
-            time >= AiTuning.FirstAttackTime && armySize >= AiTuning.FirstWave + wave * AiTuning.WaveGrowth;
+        /// <param name="stalledFor">Seconds since the army at home last grew.</param>
+        public static bool ShouldAttack(float time, int armySize, int wave, float stalledFor = 0f) =>
+            time >= AiTuning.FirstAttackTime
+            && (armySize >= Mathf.Min(AiTuning.FirstWave + wave * AiTuning.WaveGrowth, AiTuning.MaxWave)
+                || (armySize >= AiTuning.MinRaid && stalledFor >= AiTuning.StallAttackSeconds));
 
         /// <summary>Candidate building spots, ring by ring outward, each ring starting toward the map centre.</summary>
         public static IEnumerable<Vector3> Spots(Vector3 basePos, Vector3 towardCenter)

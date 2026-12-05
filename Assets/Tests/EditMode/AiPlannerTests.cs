@@ -107,6 +107,25 @@ namespace Game.Tests
         }
 
         [Test]
+        public void Attack_size_stops_growing_after_a_few_waves()
+        {
+            // Plan 9 match: the winner sat at home with 11-14 units while the threshold climbed to 17.
+            Assert.IsTrue(AiPlanner.ShouldAttack(1500f, AiTuning.MaxWave, 5));
+            Assert.IsFalse(AiPlanner.ShouldAttack(1500f, AiTuning.MaxWave - 1, 5));
+            Assert.LessOrEqual(AiTuning.MaxWave, 12, "the AI economy keeps 11-14 units");
+        }
+
+        [Test]
+        public void An_army_that_stopped_growing_attacks_with_what_it_has()
+        {
+            // Plan 9 match: both economies ran dry; 6 units sat at home for 30 minutes against a 1-unit enemy.
+            Assert.IsTrue(AiPlanner.ShouldAttack(1500f, 6, 3, AiTuning.StallAttackSeconds));
+            Assert.IsFalse(AiPlanner.ShouldAttack(1500f, 6, 3, AiTuning.StallAttackSeconds - 1f));
+            Assert.IsFalse(AiPlanner.ShouldAttack(1500f, AiTuning.MinRaid - 1, 3, 999f));
+            Assert.IsFalse(AiPlanner.ShouldAttack(300f, 6, 0, 999f), "never before the first attack time");
+        }
+
+        [Test]
         public void Spots_are_finite_and_ring_ordered()
         {
             var basePos = new Vector3(170, 0, 170);
