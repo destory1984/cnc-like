@@ -54,6 +54,26 @@ namespace Game.Tests
         }
 
         [UnityTest]
+        public IEnumerator Moving_unit_shoves_idle_friends_blocking_the_gap()
+        {
+            // Plan 10: units that had stopped stood like walls, so a friend whose way they blocked circled forever.
+            // A group that arrived and stopped right at the gap's exit, in the formation IssueMove gives tanks.
+            var tank = TestData.Unit("tank");
+            for (int row = 0; row < 3; row++)
+                for (int col = 0; col < 4; col++)
+                    UnitFactory.Spawn(tank, 0, new Vector3(-6.75f + col * 4.5f, 0, 4f + row * 4.5f));
+            var mover = UnitFactory.Spawn(tank, 0, new Vector3(0, 0, -15));
+            yield return null;
+            var dest = new Vector3(0, 0, 24);
+            mover.Mover.MoveTo(dest);
+            Time.timeScale = 2f;
+            float t = 0;
+            try { while (t < 30f && mover.Mover.IsMoving) { t += Time.deltaTime; yield return null; } }
+            finally { Time.timeScale = 1f; }
+            Assert.Less(Flat(mover.transform.position - dest), 1.0f, $"blocked at {mover.transform.position} after {t:0.0}s");
+        }
+
+        [UnityTest]
         public IEnumerator Air_unit_flies_over_wall_at_fly_height()
         {
             var def = TestUnits.Def(air: true, speed: 9f);

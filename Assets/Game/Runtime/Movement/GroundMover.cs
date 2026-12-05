@@ -9,13 +9,23 @@ namespace Game
     {
         const float ArriveRadius = 0.5f;
         const float StuckSeconds = 1.5f;
-        const float StuckSpeed = 0.2f;
+        /// <summary>Getting this much closer to the goal counts as progress; jostling in place does not.</summary>
+        const float ProgressStep = 0.3f;
         const float CrowdArriveRadius = 2.5f;
+        /// <summary>A stuck mover asks idle friends this close in front of it to step aside...</summary>
+        const float ShoveReach = 2.5f;
+        /// <summary>A unit giving way passes the shove on at most this many times, then stays where it is.</summary>
+        const int GiveWayTries = 3;
 
         NavMeshAgent agent;
+        Unit self;
+        /// <summary>Moving only to make room for a friend: never "close enough", it passes the shove on instead.</summary>
+        bool givingWay;
+        int giveWayTries;
         bool moving;
         Vector3 dest;
         float slowTime;
+        float bestDist;
 
         public bool IsMoving => moving;
         public float StoppingRadius => ArriveRadius;
@@ -41,8 +51,17 @@ namespace Game
             if (agent == null || !agent.isOnNavMesh) return;
             dest = target;
             slowTime = 0f;
+            bestDist = float.MaxValue;
+            givingWay = false;
             moving = agent.SetDestination(target);
             agent.isStopped = false;
+        }
+
+        void GiveWay(Vector3 to)
+        {
+            MoveTo(to);
+            givingWay = true;
+            giveWayTries = 0;
         }
 
         public void Stop()
@@ -66,8 +85,38 @@ namespace Game
                 Stop();
                 return;
             }
-            slowTime = agent.velocity.magnitude < StuckSpeed ? slowTime + Time.deltaTime : 0f;
-            if (slowTime >= StuckSeconds && dist <= CrowdArriveRadius) Stop();
+            if (dist < bestDist - ProgressStep) { bestDist = dist; slowTime = 0f; }
+            else slowTime += Time.deltaTime;
+            if (slowTime < StuckSeconds) return;
+            if (!givingWay && dist <= CrowdArriveRadius) { Stop(); return; }
+            if (givingWay && ++giveWayTries > GiveWayTries) { Stop(); return; }
+            // Stopped units do not give way on their own: a group that arrived first would wall off a gap or a slot.
+            ShoveIdleFriends(d);
+            slowTime = 0f;
+            bestDist = dist;
+        }
+
+        void ShoveIdleFriends(Vector3 toDest)
+        {
+            if (self == null) self = GetComponent<Unit>();
+            if (self == null) return;
+            Vector3 ahead = agent.steeringTarget - transform.position;
+            ahead.y = 0f;
+            if (ahead.sqrMagnitude < 0.01f) ahead = toDest;
+            ahead.Normalize();
+            var side = new Vector3(ahead.z, 0f, -ahead.x);
+            foreach (var u in UnitRegistry.All)
+            {
+                if (u == null || u == self || u.Team != self.Team || u.IsAir || u.IsBuilding) continue;
+                if (!(u.Mover is GroundMover other) || other.moving || other.agent == null) continue;
+                Vector3 off = u.transform.position - transform.position;
+                off.y = 0f;
+                if (Vector3.Dot(off, ahead) <= 0f || off.magnitude > agent.radius + other.agent.radius + ShoveReach) continue;
+                float sign = Vector3.Dot(off, side) >= 0f ? 1f : -1f;
+                float step = agent.radius + other.agent.radius + 1f;
+                var target = u.transform.position + side * (sign * step);
+                if (NavMesh.SamplePosition(target, out var hit, step, NavMesh.AllAreas)) other.GiveWay(hit.position);
+            }
         }
     }
 }
