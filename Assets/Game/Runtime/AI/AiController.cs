@@ -156,6 +156,7 @@ namespace Game
 
             int budget = State.Wallet.Credits;
             int reserve = Reserve(view);
+            if (unitById.TryGetValue("harvester", out var truck)) reserve = Mathf.Max(reserve, AiPlanner.HarvesterReserve(view, truck.cost));
             int tries = producers.Count * AiTuning.QueueDepth;
             for (int n = 0; n < tries; n++)
             {
