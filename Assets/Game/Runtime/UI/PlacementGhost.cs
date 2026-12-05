@@ -25,9 +25,18 @@ namespace Game
             if (cam == null) cam = Camera.main;
         }
 
+        void OnEnable() => InputGate.ModeStarted += OnModeStarted;
+        void OnDisable() => InputGate.ModeStarted -= OnModeStarted;
+
+        void OnModeStarted(object owner)
+        {
+            if (!ReferenceEquals(owner, this) && def != null) Cancel();
+        }
+
         public void Begin(BuildingDef d)
         {
             Cancel();
+            InputGate.StartMode(this);
             def = d;
             box = GameObject.CreatePrimitive(PrimitiveType.Cube);
             box.name = "PlacementGhost";

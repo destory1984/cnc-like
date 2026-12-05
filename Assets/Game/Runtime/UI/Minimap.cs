@@ -30,6 +30,16 @@ namespace Game
         Color32[] pixels;
         float repaintLeft;
         bool dragging;
+        public bool Dragging => dragging;
+
+        /// <summary>Starts a camera drag (a left press on the minimap).</summary>
+        public void BeginDrag() => dragging = true;
+
+        /// <summary>Ends the drag once the button is up, even if another GUI ate the release.</summary>
+        public void EndDragIfReleased(bool leftHeld)
+        {
+            if (!leftHeld) dragging = false;
+        }
 
         void Start()
         {
@@ -56,6 +66,8 @@ namespace Game
         void Update()
         {
             InputGate.MinimapRect = ScreenRect;
+            var mouse = UnityEngine.InputSystem.Mouse.current;
+            if (dragging && mouse != null) EndDragIfReleased(mouse.leftButton.isPressed);
             repaintLeft -= Time.unscaledDeltaTime;
             if (repaintLeft > 0f) return;
             repaintLeft = RepaintSeconds;
@@ -82,6 +94,11 @@ namespace Game
             if (button == 0)
             {
                 if (camCtl != null) camCtl.JumpTo(world);
+            }
+            else if (button == 1 && (InputGate.PlacementActive || InputGate.TargetingActive))
+            {
+                // Right-click backs out of placing or aiming, as it does on the battlefield; no move order.
+                InputGate.StartMode(this);
             }
             else if (button == 1 && !InputGate.MatchOver && selection != null && selection.Selection.Items.Count > 0)
             {

@@ -13,6 +13,14 @@ namespace Game
         /// <summary>Width in pixels of the right-hand sidebar; 0 when there is none.</summary>
         public static float SidebarWidth;
         static int consumedFrame = -1;
+
+        /// <summary>
+        /// Raised when a click mode (placing, aiming) starts or the minimap cancels them; the owner is the starter.
+        /// Every other mode cancels itself, so two modes are never active together.
+        /// </summary>
+        public static event System.Action<object> ModeStarted;
+
+        public static void StartMode(object owner) => ModeStarted?.Invoke(owner);
         /// <summary>On-screen panels in GUI coordinates (y down); empty when absent.</summary>
         public static Rect MinimapRect, PanelRect;
 
@@ -22,6 +30,7 @@ namespace Game
             PlacementActive = false;
             TargetingActive = false;
             MatchOver = false;
+            ModeStarted = null;
             SidebarWidth = 0f;
             consumedFrame = -1;
             MinimapRect = PanelRect = Rect.zero;

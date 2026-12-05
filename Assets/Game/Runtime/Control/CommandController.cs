@@ -26,7 +26,18 @@ namespace Game
 
         bool targeting;
 
-        void OnDisable() => CancelStrikeTargeting();
+        void OnEnable() => InputGate.ModeStarted += OnModeStarted;
+
+        void OnDisable()
+        {
+            InputGate.ModeStarted -= OnModeStarted;
+            CancelStrikeTargeting();
+        }
+
+        void OnModeStarted(object owner)
+        {
+            if (!ReferenceEquals(owner, this)) CancelStrikeTargeting();
+        }
 
         /// <summary>Enters strike targeting if any selected unit is a drone. Plays a click or a refusal.</summary>
         public bool BeginStrikeTargeting()
@@ -36,6 +47,7 @@ namespace Game
                 foreach (var u in selection.Selection.Items)
                     if (u != null && u.GetComponent<DroneStrike>() != null) any = true;
             UiSound.Play(any ? UiCue.Click : UiCue.Deny);
+            if (any) InputGate.StartMode(this);
             targeting = any;
             InputGate.TargetingActive = any;
             return any;
