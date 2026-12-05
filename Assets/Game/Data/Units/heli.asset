@@ -26,3 +26,6 @@ MonoBehaviour:
   size: {x: 1.4, y: 1, z: 3.4}
   deathSize: 1
   buildSeconds: 15
+  ammo: 8
+  rearmSecondsPerShot: 0.75
+  special: {fileID: 0}

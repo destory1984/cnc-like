@@ -21,5 +21,11 @@ namespace Game
         public ImpactSize deathSize;
         [Tooltip("Seconds to produce or construct at full power")]
         public float buildSeconds = 5f;
+        [Tooltip("Shots before rearming at an airfield; 0 = unlimited")]
+        public int ammo;
+        [Tooltip("Seconds to reload one shot on an airfield pad")]
+        public float rearmSecondsPerShot = 0.5f;
+        [Tooltip("Weapon used only by an explicit order (drone strike); never fired automatically")]
+        public WeaponDef special;
     }
 }

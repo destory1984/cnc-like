@@ -50,6 +50,7 @@ namespace Game.EditorTools
                 PlaceholderShape.Cylinder, new Vector3(2.0f, 0.8f, 2.0f), ImpactSize.Medium);
 
             BuildEconomy();
+            BuildAir();
 
             AssetDatabase.SaveAssets();
             Debug.Log("DefaultDataBuilder: done");
@@ -126,6 +127,15 @@ namespace Game.EditorTools
                 b.requires = new[] { barracks };
                 b.weapon = towerGun;
             });
+        }
+
+        static void BuildAir()
+        {
+            var charge = W("drone_charge", 220, DamageType.AntiTank, 0, 0, 1f, true, false, 3, 0, ImpactSize.Large);
+            var heli = Unit("heli");
+            if (heli != null && heli.ammo == 0) { heli.ammo = 8; heli.rearmSecondsPerShot = 0.75f; EditorUtility.SetDirty(heli); }
+            var drone = Unit("drone");
+            if (drone != null && drone.special == null) { drone.special = charge; EditorUtility.SetDirty(drone); }
         }
 
         static UnitDef Unit(string id) => AssetDatabase.LoadAssetAtPath<UnitDef>($"{UnitsDir}/{id}.asset");
