@@ -16,7 +16,12 @@ namespace Game.Tests
         void OnPlayed(UiCue c) => played.Add(c);
 
         [SetUp] public void SetUp() { played.Clear(); UiSound.Played += OnPlayed; }
-        [TearDown] public void TearDown() => UiSound.Played -= OnPlayed;
+        [UnityTearDown]
+        public IEnumerator TearDown()
+        {
+            UiSound.Played -= OnPlayed;
+            yield return TestScenes.UnloadIfActive("Assets/Game/Scenes/Skirmish.unity");
+        }
 
         IEnumerator Load()
         {

@@ -10,6 +10,8 @@ namespace Game.Tests
 {
     public class MinimapTests
     {
+        [UnityTearDown] public IEnumerator TearDown() => TestScenes.UnloadIfActive("Assets/Game/Scenes/Skirmish.unity");
+
         IEnumerator Load()
         {
             var op = EditorSceneManager.LoadSceneAsyncInPlayMode("Assets/Game/Scenes/Skirmish.unity", new LoadSceneParameters(LoadSceneMode.Single));

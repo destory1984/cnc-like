@@ -22,7 +22,7 @@ namespace Game.Tests
             yield return null;
         }
 
-        [TearDown] public void TearDown() => Time.timeScale = 1f;
+        [UnityTearDown] public IEnumerator TearDown() => TestScenes.UnloadIfActive(ScenePath);
 
         static Building Hq(int team) => TeamState.Get(team).Buildings.First(b => b.Def.kind == BuildingKind.HQ);
 
