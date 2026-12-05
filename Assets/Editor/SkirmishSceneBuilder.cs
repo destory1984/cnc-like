@@ -45,6 +45,9 @@ namespace Game.EditorTools
             bar.vehicles = new[] { "harvester", "tank", "aa", "arty", "mcv" }.Select(U).ToArray();
             bar.air = new[] { "heli", "drone" }.Select(U).ToArray();
 
+            game.AddComponent<MatchController>().localTeam = 0;
+            game.AddComponent<MatchEndScreen>();
+
             var ai = game.AddComponent<AiController>();
             ai.team = 1;
             ai.basePos = setup.team1Base;
