@@ -11,6 +11,8 @@ namespace Game
         const float StuckSeconds = 1.5f;
         /// <summary>Getting this much closer to the goal counts as progress; jostling in place does not.</summary>
         const float ProgressStep = 0.3f;
+        /// <summary>Moving faster than this share of top speed counts as driving freely.</summary>
+        const float FreeSpeedShare = 0.5f;
         const float CrowdArriveRadius = 2.5f;
         /// <summary>A stuck mover asks idle friends this close in front of it to step aside...</summary>
         const float ShoveReach = 2.5f;
@@ -85,7 +87,8 @@ namespace Game
                 Stop();
                 return;
             }
-            if (dist < bestDist - ProgressStep) { bestDist = dist; slowTime = 0f; }
+            // A unit still driving freely is not stuck, only taking a detour (around a wall the straight line grows).
+            if (dist < bestDist - ProgressStep || agent.velocity.magnitude > agent.speed * FreeSpeedShare) { bestDist = dist; slowTime = 0f; }
             else slowTime += Time.deltaTime;
             if (slowTime < StuckSeconds) return;
             if (!givingWay && dist <= CrowdArriveRadius) { Stop(); return; }

@@ -74,6 +74,29 @@ namespace Game.Tests
         }
 
         [UnityTest]
+        public IEnumerator Detour_around_a_wall_does_not_shove_parked_friends()
+        {
+            // Plan 10 review: progress was measured in a straight line, so a unit driving around a wall to a goal
+            // just behind it counted as stuck and stopped on the wrong side.
+            // Parked friends beside the route to the gap: nothing blocks the way, so none of them may be shoved.
+            var parked = new List<Unit>();
+            for (int i = 0; i < 9; i++)
+                parked.Add(UnitFactory.Spawn(TestData.Unit("rifle"), 0, new Vector3(-18 + i * 2, 0, -4.2f)));
+            var u = UnitFactory.Spawn(TestData.Unit("rifle"), 0, new Vector3(-20, 0, -3f));
+            yield return null;
+            var spots = parked.Select(p => p.transform.position).ToList();
+            var dest = new Vector3(-20, 0, 3f);
+            u.Mover.MoveTo(dest);
+            Time.timeScale = 2f;
+            float t = 0;
+            try { while (t < 40f && u.Mover.IsMoving) { t += Time.deltaTime; yield return null; } }
+            finally { Time.timeScale = 1f; }
+            Assert.Less(Flat(u.transform.position - dest), 1.0f, $"stopped at {u.transform.position} after {t:0.0}s");
+            for (int i = 0; i < parked.Count; i++)
+                Assert.Less(Flat(parked[i].transform.position - spots[i]), 0.5f, $"parked unit {i} was moved");
+        }
+
+        [UnityTest]
         public IEnumerator Air_unit_flies_over_wall_at_fly_height()
         {
             var def = TestUnits.Def(air: true, speed: 9f);
