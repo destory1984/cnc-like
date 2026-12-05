@@ -67,6 +67,21 @@ namespace Game.Tests
             Assert.IsFalse(Builder.TryPlace(0, power, spot, out _), "and placing there still fails");
         }
 
+
+        [UnityTest]
+        public IEnumerator Ghost_stays_green_over_unexplored_minerals()
+        {
+            var hq = Object.Instantiate(TestData.Building("hq"));
+            hq.sightRange = 1f;
+            BuildingFactory.Spawn(hq, 0, new Vector3(-15, 0, -15), false);
+            MineralField.Spawn(new Vector3(-5, 0, -15));
+            yield return null;
+            fog.Refresh();
+            var power = Object.Instantiate(TestData.Building("power"));
+            power.requires = null;
+            Assert.AreEqual(PlacementResult.Ok, Builder.CanPlace(0, power, new Vector3(-5, 0, -15), previewForLocal: true),
+                "minerals on ground never seen do not show through the ghost");
+        }
         static Unit UnitRegistryFirstEnemy()
         {
             foreach (var u in UnitRegistry.All) if (u != null && u.Team == 1) return u;

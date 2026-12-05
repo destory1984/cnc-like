@@ -226,5 +226,22 @@ namespace Game.Tests
             ai.Tick();
             Assert.Greater(Vector3.Distance(ai.ScoutDestination.Value, first), 1f, "the scout tries somewhere else");
         }
+
+        [UnityTest]
+        public IEnumerator Scout_replacement_does_not_write_off_the_dead_scouts_point()
+        {
+            var first = UnitFactory.Spawn(TestData.Unit("drone"), 1, Base);
+            var ai = MakeAi();
+            yield return null;
+            fog.Refresh();
+            ai.Tick();
+            var target = ai.ScoutDestination.Value;
+            first.Health.TakeDamage(1e6f);
+            yield return null;
+            UnitFactory.Spawn(TestData.Unit("drone"), 1, Base);
+            yield return null;
+            ai.Tick();
+            Assert.Less(Vector3.Distance(ai.ScoutDestination.Value, target), 1f, "the new scout goes where the old one was heading");
+        }
     }
 }

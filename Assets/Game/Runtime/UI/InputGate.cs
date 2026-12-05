@@ -21,6 +21,9 @@ namespace Game
         public static event System.Action<object> ModeStarted;
 
         public static void StartMode(object owner) => ModeStarted?.Invoke(owner);
+
+        /// <summary>A click this frame already went to the UI (for example it ended placing or aiming).</summary>
+        public static bool ClickConsumedThisFrame => consumedFrame == Time.frameCount;
         /// <summary>On-screen panels in GUI coordinates (y down); empty when absent.</summary>
         public static Rect MinimapRect, PanelRect;
 

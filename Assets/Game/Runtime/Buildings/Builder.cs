@@ -102,6 +102,8 @@ namespace Game
                 var c = Hits[i];
                 if (c == ignore) continue;
                 if (previewTeam >= 0 && HiddenFromLocal(c.GetComponentInParent<Unit>(), previewTeam)) continue;
+                // Minerals on ground never explored are drawn hidden; the ghost must not reveal them either.
+                if (previewTeam >= 0 && c.gameObject.layer == FogPresenter.HiddenLayer && c.GetComponentInParent<MineralField>() != null) continue;
                 // The ground's top sits at y = 0; anything rising above it is an obstacle.
                 if (c.bounds.max.y > 0.1f) return true;
             }

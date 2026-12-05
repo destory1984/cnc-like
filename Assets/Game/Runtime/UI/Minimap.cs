@@ -100,6 +100,10 @@ namespace Game
                 // Right-click backs out of placing or aiming, as it does on the battlefield; no move order.
                 InputGate.StartMode(this);
             }
+            else if (button == 1 && InputGate.ClickConsumedThisFrame)
+            {
+                // The same right-click already backed out of placing or aiming earlier this frame.
+            }
             else if (button == 1 && !InputGate.MatchOver && selection != null && selection.Selection.Items.Count > 0)
             {
                 CommandController.IssueMove(selection.Selection.Items, world);

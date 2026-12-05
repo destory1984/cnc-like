@@ -89,6 +89,19 @@ namespace Game.Tests
             map.EndDragIfReleased(leftHeld: false);
             Assert.IsFalse(map.Dragging, "a release the minimap never saw still ends the drag");
         }
+
+        [UnityTest]
+        public IEnumerator Right_click_that_already_cancelled_placing_gives_no_order()
+        {
+            yield return Load();
+            SelectOwnDrone();
+            ghost.Begin(Power());
+            // The ghost's own Update sees the right button first and backs out...
+            ghost.Cancel();
+            // ...then the minimap gets the same click in OnGUI later that frame.
+            map.HandleClick(map.ScreenRect.center, 1);
+            Assert.IsNull(GameObject.Find("CommandMarker"), "the click that cancelled placing is not also a move order");
+        }
     }
 }
 #endif

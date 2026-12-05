@@ -106,6 +106,8 @@ namespace Game
             if (scout == null || scout.Health.IsDead)
             {
                 scout = null;
+                // A new scout starts fresh: the old one's point was not proven unreachable.
+                ScoutDestination = null;
                 drones.Clear();
                 foreach (var u in UnitRegistry.All)
                     if (u != null && u.Team == team && !u.Health.IsDead && u.GetComponent<DroneStrike>() != null) drones.Add(u);
