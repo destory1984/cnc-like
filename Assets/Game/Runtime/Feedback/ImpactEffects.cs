@@ -40,10 +40,15 @@ namespace Game
             if (Instance == this) Instance = null;
         }
 
-        static void OnProjectileImpact(WeaponDef w, Vector3 at) => Play(w.impactSize, at);
+        // Fights inside the fog must not show up as explosions the player can see.
+        static void OnProjectileImpact(WeaponDef w, Vector3 at)
+        {
+            if (FogPresenter.PositionShownToLocal(at)) Play(w.impactSize, at);
+        }
 
         void OnUnitDied(Unit u)
         {
+            if (!FogPresenter.ShownToLocal(u)) return;
             Play(u.Def.deathSize, u.AimPoint);
             if (u.Def.deathSize != ImpactSize.Small) SpawnDebris(u);
         }

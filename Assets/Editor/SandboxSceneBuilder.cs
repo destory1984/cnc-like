@@ -46,6 +46,11 @@ namespace Game.EditorTools
         }
 
         /// <summary>Light, ground, ridge, rocks, NavMesh surface and RTS camera shared by the sandbox and skirmish scenes.</summary>
+        static bool RockSpotFree(Vector2 p, Vector3[] keepClear) =>
+            Mathf.Abs(p.y - 100) >= 8 && Vector2.Distance(p, new Vector2(30, 30)) >= 25
+            && Vector2.Distance(p, new Vector2(170, 170)) >= 25
+            && !keepClear.Any(k => Vector2.Distance(p, new Vector2(k.x, k.z)) < 10);
+
         internal static (UnityEngine.SceneManagement.Scene scene, NavMeshSurface surface, Camera cam) CreateWorld(Vector3 camFocus, Vector3[] keepClear)
         {
             if (!AssetDatabase.IsValidFolder("Assets/Game/Scenes")) AssetDatabase.CreateFolder("Assets/Game", "Scenes");
@@ -69,16 +74,19 @@ namespace Game.EditorTools
             Box(terrain, "RidgeA", new Vector3(28, 1.5f, 100), new Vector3(56, 3, 2), rockMat);
             Box(terrain, "RidgeB", new Vector3(100, 1.5f, 100), new Vector3(72, 3, 2), rockMat);
             Box(terrain, "RidgeC", new Vector3(172, 1.5f, 100), new Vector3(56, 3, 2), rockMat);
+            // Rocks come in pairs mirrored through the map centre, so neither start position is favoured.
             var rnd = new System.Random(7);
-            for (int i = 0; i < 12; i++)
+            int placed = 0;
+            for (int i = 0; placed < 6 && i < 60; i++)
             {
                 float x = 20 + (float)rnd.NextDouble() * 160, z = 20 + (float)rnd.NextDouble() * 160;
-                var p = new Vector2(x, z);
-                if (Mathf.Abs(z - 100) < 8 || Vector2.Distance(p, new Vector2(30, 30)) < 25
-                    || Vector2.Distance(p, new Vector2(170, 170)) < 25
-                    || keepClear.Any(k => Vector2.Distance(p, new Vector2(k.x, k.z)) < 10)) continue;
                 float s = 2 + (float)rnd.NextDouble() * 4;
-                Box(terrain, $"Rock{i}", new Vector3(x, s * 0.5f, z), new Vector3(s, s, s * 1.3f), rockMat);
+                var p = new Vector2(x, z);
+                var m = new Vector2(200 - x, 200 - z);
+                if (!RockSpotFree(p, keepClear) || !RockSpotFree(m, keepClear) || Vector2.Distance(p, m) < 10) continue;
+                Box(terrain, $"Rock{placed}", new Vector3(x, s * 0.5f, z), new Vector3(s, s, s * 1.3f), rockMat);
+                Box(terrain, $"Rock{placed}M", new Vector3(m.x, s * 0.5f, m.y), new Vector3(s, s, s * 1.3f), rockMat);
+                placed++;
             }
             var surface = terrain.AddComponent<NavMeshSurface>();
             surface.collectObjects = CollectObjects.Children;
