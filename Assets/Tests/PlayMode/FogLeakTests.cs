@@ -29,6 +29,8 @@ namespace Game.Tests
         public void TearDown()
         {
             TestUnits.ClearAll();
+            // Minerals are not Units: a leftover patch would pull later tests' harvesters to it.
+            foreach (var f in new System.Collections.Generic.List<MineralField>(MineralField.All)) Object.Destroy(f.gameObject);
             Object.Destroy(fogGo);
             Object.Destroy(arena);
             TeamState.ResetAll();
