@@ -131,7 +131,7 @@ namespace Game
                 return;
             }
             var target = TargetFor(hit.collider.GetComponentInParent<Unit>(), selection.LocalTeam);
-            if (target != null)
+            if (target != null && AnyCanHit(selection.Selection.Items, target))
             {
                 IssueAttack(selection.Selection.Items, target);
                 CommandMarker.ShowAttack(target);
@@ -155,6 +155,18 @@ namespace Game
                 any = true;
             }
             return any;
+        }
+
+        /// <summary>True when at least one unit in the list has a weapon that can hit this target.</summary>
+        public static bool AnyCanHit(IReadOnlyList<Unit> units, Unit target)
+        {
+            if (target == null) return false;
+            foreach (var u in units)
+            {
+                if (u == null || u.Def == null || u.Def.weapon == null || u.Health.IsDead) continue;
+                if (DamageCalc.CanHit(u.Def.weapon, target.IsAir)) return true;
+            }
+            return false;
         }
 
         /// <summary>Units that can hit the target attack it; the order is ignored by the rest.</summary>

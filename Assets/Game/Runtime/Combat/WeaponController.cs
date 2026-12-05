@@ -11,6 +11,7 @@ namespace Game
         const float RetargetInterval = 0.2f;
         const float ChaseRepathInterval = 0.5f;
         const float ChaseRangeFactor = 0.9f;
+        const float TurnDegreesPerSecond = 360f;
 
         Unit self;
         WeaponDef weapon;
@@ -61,6 +62,7 @@ namespace Game
             if (CurrentTarget == null || CurrentTarget.Health.IsDead) CurrentTarget = null;
 
             ChaseCommanded(dt);
+            FaceTarget(dt);
 
             if (CurrentTarget != null && cooldownLeft <= 0f && (ammo == null || ammo.CanFire) && InRange(CurrentTarget)
                 && Sees(CurrentTarget))
@@ -100,10 +102,32 @@ namespace Game
         bool InRange(Unit t) => TargetSelector.IsValid(transform.position, Weapon,
             new TargetCandidate { Pos = t.transform.position, IsAir = t.IsAir });
 
+        /// <summary>A unit standing still turns toward what it shoots; while moving the mover steers.</summary>
+        void FaceTarget(float dt)
+        {
+            if (CurrentTarget == null || self.IsBuilding || (self.Mover != null && self.Mover.IsMoving)) return;
+            var to = CurrentTarget.transform.position - transform.position;
+            to.y = 0f;
+            if (to.sqrMagnitude < 0.01f) return;
+            transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(to), TurnDegreesPerSecond * dt);
+        }
+
         void ChaseCommanded(float dt)
         {
             if (CommandedTarget == null || self.Mover == null) return;
             float d = TargetSelector.FlatDistance(transform.position, CommandedTarget.transform.position);
+            if (Weapon.minRange > 0f && d < Weapon.minRange)
+            {
+                // Too close for an indirect weapon: back off to a firing distance.
+                repathLeft -= dt;
+                if (repathLeft > 0f) return;
+                repathLeft = ChaseRepathInterval;
+                Vector3 away = transform.position - CommandedTarget.transform.position;
+                away.y = 0f;
+                if (away.sqrMagnitude < 0.01f) away = -transform.forward;
+                self.Mover.MoveTo(CommandedTarget.transform.position + away.normalized * Weapon.range * 0.8f);
+                return;
+            }
             if (d <= Weapon.range * ChaseRangeFactor)
             {
                 if (self.Mover.IsMoving) self.Mover.Stop();

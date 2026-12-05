@@ -36,6 +36,15 @@ namespace Game.Tests
         }
 
         [UnityTest]
+        public IEnumerator Batch_runs_are_silent()
+        {
+            yield return Load();
+            var src = Object.FindAnyObjectByType<UiSound>().GetComponent<AudioSource>();
+            Assert.IsNotNull(src);
+            Assert.AreEqual(Application.isBatchMode, src.mute, "no sound on the speakers during automated runs");
+        }
+
+        [UnityTest]
         public IEnumerator Failed_unit_click_denies()
         {
             yield return Load();

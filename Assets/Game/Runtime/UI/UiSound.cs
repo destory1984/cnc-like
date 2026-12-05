@@ -33,6 +33,8 @@ namespace Game
             source.playOnAwake = false;
             source.spatialBlend = 0f;
             source.volume = 0.5f;
+            // Batch runs (automated tests) must stay silent on the developer's speakers.
+            source.mute = Application.isBatchMode;
         }
 
         void OnDestroy()
