@@ -38,6 +38,23 @@ namespace Game.Tests
         }
 
         [UnityTest]
+        public IEnumerator Minimap_orders_stop_after_the_match()
+        {
+            yield return Load();
+            var map = Object.FindAnyObjectByType<Minimap>();
+            var sel = Object.FindAnyObjectByType<SelectionController>();
+            var harvester = Object.FindObjectsByType<Harvester>(FindObjectsSortMode.None)[0].GetComponent<Unit>();
+            sel.Selection.Replace(new[] { harvester });
+            try
+            {
+                InputGate.MatchOver = true;
+                Assert.IsTrue(map.HandleClick(map.ScreenRect.center, 1), "the click is still the minimap's");
+                Assert.IsNull(GameObject.Find("CommandMarker"), "no move order after the match");
+            }
+            finally { InputGate.MatchOver = false; }
+        }
+
+        [UnityTest]
         public IEnumerator Minimap_shows_own_hq()
         {
             yield return Load();

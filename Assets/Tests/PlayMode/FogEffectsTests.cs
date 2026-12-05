@@ -67,6 +67,22 @@ namespace Game.Tests
         }
 
         [UnityTest]
+        public IEnumerator Remembered_building_dying_in_fog_shows_no_effects()
+        {
+            var power = BuildingFactory.Spawn(TestData.Building("power"), 1, new Vector3(10, 0, -15), false);
+            var scout = UnitFactory.Spawn(TestData.Unit("rifle"), 0, new Vector3(3, 0, -15));
+            yield return null;
+            fog.Refresh();
+            scout.transform.position = new Vector3(-25, 0, -25);
+            fog.Refresh();
+            Assert.IsTrue(FogPresenter.ShownToLocal(power.Unit), "setup: the building is remembered");
+            Assert.IsFalse(fog.IsUnitVisibleTo(0, power.Unit), "setup: but not in sight");
+            power.Unit.Health.TakeDamage(1e7f);
+            yield return null;
+            Assert.IsEmpty(played, "no explosion where the player cannot see");
+        }
+
+        [UnityTest]
         public IEnumerator Hidden_impact_shows_no_effects()
         {
             UnitFactory.Spawn(TestData.Unit("rifle"), 0, new Vector3(-20, 0, -20));

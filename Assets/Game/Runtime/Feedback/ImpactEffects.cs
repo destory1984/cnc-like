@@ -48,7 +48,8 @@ namespace Game
 
         void OnUnitDied(Unit u)
         {
-            if (!FogPresenter.ShownToLocal(u)) return;
+            // In sight now: a remembered building dying in the fog stays silent.
+            if (!FogPresenter.BarAllowed(u)) return;
             Play(u.Def.deathSize, u.AimPoint);
             if (u.Def.deathSize != ImpactSize.Small) SpawnDebris(u);
         }

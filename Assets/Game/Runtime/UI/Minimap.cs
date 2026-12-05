@@ -83,7 +83,7 @@ namespace Game
             {
                 if (camCtl != null) camCtl.JumpTo(world);
             }
-            else if (button == 1 && selection != null && selection.Selection.Items.Count > 0)
+            else if (button == 1 && !InputGate.MatchOver && selection != null && selection.Selection.Items.Count > 0)
             {
                 CommandController.IssueMove(selection.Selection.Items, world);
                 CommandMarker.ShowMove(world);
