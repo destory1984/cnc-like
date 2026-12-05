@@ -19,6 +19,16 @@ namespace Game.Tests
         }
 
         [Test]
+        public void Keeps_money_for_a_replacement_harvester()
+        {
+            // Plan 9 match: the AI spent down to 100 credits, lost its last harvester and could never buy one (800).
+            Assert.AreEqual(800, AiPlanner.HarvesterReserve(View(harvesters: 1, counts: new[] { ("refinery", 1) }), 800));
+            Assert.AreEqual(800, AiPlanner.HarvesterReserve(View(harvesters: 0, counts: new[] { ("refinery", 1) }), 800));
+            Assert.AreEqual(0, AiPlanner.HarvesterReserve(View(harvesters: 2, counts: new[] { ("refinery", 1) }), 800), "two trucks: spend freely");
+            Assert.AreEqual(0, AiPlanner.HarvesterReserve(View(harvesters: 0), 800), "no refinery: a truck earns nothing");
+        }
+
+        [Test]
         public void Low_power_builds_power_first()
         {
             Assert.AreEqual("power", AiPlanner.NextBuilding(View(produced: 20, consumed: 10)));

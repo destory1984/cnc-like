@@ -66,6 +66,10 @@ namespace Game
             }
         }
 
+        /// <summary>Money held back so the AI can always replace its last harvester; without one it can never earn again.</summary>
+        public static int HarvesterReserve(AiBaseView v, int harvesterCost) =>
+            v.Count("refinery") > 0 && v.Harvesters <= AiTuning.MinHarvesters ? harvesterCost : 0;
+
         /// <param name="stalledFor">Seconds since the army at home last grew.</param>
         public static bool ShouldAttack(float time, int armySize, int wave, float stalledFor = 0f) =>
             time >= AiTuning.FirstAttackTime

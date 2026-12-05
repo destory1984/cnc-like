@@ -16,6 +16,8 @@ namespace Game
         public const int MinPowerMargin = 20;
         public const int MaxPowerPlants = 6;
         public const int MaxHarvesters = 4;
+        /// <summary>At or below this many harvesters (alive or queued) the AI keeps the price of one more.</summary>
+        public const int MinHarvesters = 1;
         public const int MaxDrones = 2; // alive + queued; one scouts, one strikes
         public const float ScoutStep = 16f;
         public const float SpotRingStep = 9f;
