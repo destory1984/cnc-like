@@ -81,11 +81,14 @@ namespace Game
             if (!InputGate.RaycastWorld(cam.ScreenPointToRay(mp), out var hit)) return;
             var target = TargetFor(hit.collider.GetComponentInParent<Unit>(), selection.LocalTeam);
             var point = target != null ? target.transform.position : hit.point;
-            if (IssueStrike(selection.Selection.Items, target, point) > 0)
+            if (IssueStrike(selection.Selection.Items, target, point) == 0)
             {
-                if (target != null) CommandMarker.ShowAttack(target);
-                else CommandMarker.ShowMove(point);
+                UiSound.Play(UiCue.Deny); // e.g. an aircraft: stay in targeting so another target can be picked
+                InputGate.ConsumeClick();
+                return;
             }
+            if (target != null) CommandMarker.ShowAttack(target);
+            else CommandMarker.ShowMove(point);
             CancelStrikeTargeting();
         }
 
@@ -98,6 +101,7 @@ namespace Game
                 if (u == null || u.Health.IsDead) continue;
                 var s = u.GetComponent<DroneStrike>();
                 if (s == null || s.Active) continue;
+                if (target != null && !DamageCalc.CanHit(u.Def.special, target.IsAir)) continue; // charge cannot reach it
                 s.Begin(target, point);
                 n++;
             }
@@ -197,7 +201,9 @@ namespace Game
                 if (ammo != null)
                 {
                     ammo.OrderedMove(dest);
-                    if (ammo.State != RearmState.Ready) continue; // finishes rearming first, then goes there
+                    // Returning, landing or rearming: finish that first, then go there. A waiting heli has
+                    // nowhere to rearm, so the player must still be able to move it.
+                    if (ammo.State != RearmState.Ready && ammo.State != RearmState.Waiting) continue;
                 }
                 if (u.IsAir) air.Add(u);
                 else { ground.Add(u); maxSize = Mathf.Max(maxSize, u.Def.size.x, u.Def.size.z); }

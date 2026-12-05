@@ -153,6 +153,54 @@ namespace Game.Tests
             Object.Destroy(go);
         }
 
+        [UnityTest]
+        public IEnumerator Waiting_heli_takes_move_order()
+        {
+            var heli = Heli(new Vector3(10, 0, -15));
+            yield return null;
+            Drain(heli);
+            yield return null;
+            Assert.AreEqual(RearmState.Waiting, heli.State);
+            var dest = new Vector3(-5, 0, -15);
+            CommandController.IssueMove(new[] { heli.GetComponent<Unit>() }, dest);
+            float t = 0;
+            while (t < 8f && Flat(heli.transform.position, dest) > 2f) { t += Time.deltaTime; yield return null; }
+            Assert.LessOrEqual(Flat(heli.transform.position, dest), 2f, "an empty heli with no airfield can still be moved");
+        }
+
+        [UnityTest]
+        public IEnumerator Second_run_dry_returns_to_nearest_airfield()
+        {
+            Airfield(PadSpot);
+            var heli = Heli(new Vector3(10, 0, -15));
+            yield return null;
+            Drain(heli);
+            Time.timeScale = 4f;
+            bool rearmed = false;
+            float t = 0;
+            while (t < 60f && !(rearmed && heli.State == RearmState.Ready))
+            {
+                if (heli.State == RearmState.Rearming) rearmed = true;
+                t += Time.deltaTime;
+                yield return null;
+            }
+            Assert.AreEqual(RearmState.Ready, heli.State);
+            var home = new Vector3(10, 0, -15);
+            t = 0;
+            while (t < 30f && Flat(heli.transform.position, home) > 3f) { t += Time.deltaTime; yield return null; }
+            Assert.LessOrEqual(Flat(heli.transform.position, home), 3f, "flew back home first");
+            Time.timeScale = 1f;
+            var near = heli.transform.position + new Vector3(8, 0, 8);
+            var forward = Airfield(near);
+            yield return null;
+            Drain(heli);
+            yield return null;
+            Assert.AreEqual(RearmState.Returning, heli.State);
+            float before = Flat(heli.transform.position, forward.transform.position);
+            yield return new WaitForSeconds(1.5f);
+            Assert.Less(Flat(heli.transform.position, forward.transform.position), before - 1f, "heads to the closer airfield");
+        }
+
         static float Flat(Vector3 a, Vector3 b) => Vector2.Distance(new Vector2(a.x, a.z), new Vector2(b.x, b.z));
     }
 }

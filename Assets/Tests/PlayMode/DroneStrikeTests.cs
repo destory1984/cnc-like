@@ -81,6 +81,19 @@ namespace Game.Tests
         }
 
         [UnityTest]
+        public IEnumerator Strike_refuses_air_target()
+        {
+            var drone = Drone(new Vector3(-15, 0, -15));
+            var heli = UnitFactory.Spawn(TestData.Unit("heli"), 1, new Vector3(0, 0, -15));
+            yield return null;
+            Assert.AreEqual(0, CommandController.IssueStrike(new[] { drone }, heli, heli.transform.position),
+                "the charge cannot hit aircraft, so the drone is not wasted");
+            yield return new WaitForSeconds(1f);
+            Assert.IsTrue(drone != null && !drone.Health.IsDead);
+            Assert.IsFalse(drone.GetComponent<DroneStrike>().Active);
+        }
+
+        [UnityTest]
         public IEnumerator Strike_ignores_non_drones()
         {
             var drone = Drone(new Vector3(-15, 0, -15));

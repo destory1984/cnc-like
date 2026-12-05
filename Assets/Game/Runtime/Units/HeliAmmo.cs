@@ -109,7 +109,7 @@ namespace Game
             switch (next)
             {
                 case RearmState.Returning:
-                    if (pad == null) pad = NearestPad();
+                    pad = NearestPad(); // the closest airfield now, not the one used last time
                     slot = FreeSlot(pad);
                     break;
                 case RearmState.Waiting:

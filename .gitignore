@@ -20,3 +20,7 @@
 __pycache__/
 *.log
 /_new/
+
+# Temporary scenes the Unity test runner creates
+/Assets/InitTestScene*.unity
+/Assets/InitTestScene*.unity.meta
