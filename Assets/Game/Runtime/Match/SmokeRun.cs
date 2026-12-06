@@ -34,6 +34,17 @@ namespace Game
         public static bool Verdict(bool matchFound, MatchOutcome outcome, int buildings0, int buildings1, int errors) =>
             matchFound && outcome == MatchOutcome.Ongoing && buildings0 > 0 && buildings1 > 0 && errors == 0;
 
+        /// <summary>
+        /// The end of a run: takes the shot first (if any), then reads the error count, so an error the render logs
+        /// fails the run too.
+        /// </summary>
+        public static bool Conclude(bool matchFound, MatchOutcome outcome, int buildings0, int buildings1,
+            Func<string> takeShot, Func<int> errorCount)
+        {
+            string problem = takeShot?.Invoke();
+            return problem == null && Verdict(matchFound, outcome, buildings0, buildings1, errorCount());
+        }
+
         /// <summary>Exceptions and errors logged since the game started, counted only in a smoke run.</summary>
         static int errors;
 
@@ -73,17 +84,20 @@ namespace Game
             }
             if (elapsed < seconds) return;
             var match = MatchController.Active;
-            bool ok = Verdict(match != null, match != null ? match.Outcome : MatchOutcome.Ongoing, MatchController.Count(0), MatchController.Count(1), errors);
             string shot = ParseShot(Environment.GetCommandLineArgs());
+            Func<string> takeShot = null;
             if (shot != null)
-            {
-                string problem;
-                // A bad path must fail the run with a reason, not throw out of Update and leave the game running.
-                try { problem = TakeShot(shot); }
-                catch (Exception e) { problem = e.GetType().Name + ": " + e.Message; }
-                Debug.Log($"[smoke] shot {shot}: {problem ?? "ok"}");
-                if (problem != null) ok = false;
-            }
+                takeShot = () =>
+                {
+                    string problem;
+                    // A bad path must fail the run with a reason, not throw out of Update and leave the game running.
+                    try { problem = TakeShot(shot); }
+                    catch (Exception e) { problem = e.GetType().Name + ": " + e.Message; }
+                    Debug.Log($"[smoke] shot {shot}: {problem ?? "ok"}");
+                    return problem;
+                };
+            bool ok = Conclude(match != null, match != null ? match.Outcome : MatchOutcome.Ongoing,
+                MatchController.Count(0), MatchController.Count(1), takeShot, () => errors);
             Debug.Log($"[smoke] {(ok ? "ok" : "FAILED")} after {elapsed:0} s");
             enabled = false;
             Application.Quit(ok ? 0 : 1);
