@@ -15,6 +15,26 @@ namespace Game.Tests
         }
 
         [Test]
+        public void Shot_path_comes_from_the_shot_argument()
+        {
+            Assert.AreEqual("a b.png", SmokeRun.ParseShot(new[] { "CncLike.exe", "-smoke", "10", "-shot", "a b.png" }));
+            Assert.IsNull(SmokeRun.ParseShot(new[] { "-smoke", "10" }), "headless run takes no shot");
+            Assert.IsNull(SmokeRun.ParseShot(new[] { "-shot" }));
+            Assert.IsNull(SmokeRun.ParseShot(new[] { "-shot", "" }));
+        }
+
+        [Test]
+        public void An_error_logged_while_taking_the_shot_fails_the_run()
+        {
+            // Plan 13 review: the verdict was fixed before the shot, so an error the render logged went uncounted.
+            int errors = 0;
+            Assert.IsFalse(SmokeRun.Conclude(true, MatchOutcome.Ongoing, 3, 2, () => { errors++; return null; }, () => errors));
+            Assert.IsTrue(SmokeRun.Conclude(true, MatchOutcome.Ongoing, 3, 2, () => null, () => 0));
+            Assert.IsFalse(SmokeRun.Conclude(true, MatchOutcome.Ongoing, 3, 2, () => "flat picture", () => 0), "a bad picture");
+            Assert.IsTrue(SmokeRun.Conclude(true, MatchOutcome.Ongoing, 3, 2, null, () => 0), "headless run, no shot");
+        }
+
+        [Test]
         public void Passes_only_a_running_match_with_both_sides_standing()
         {
             Assert.IsTrue(SmokeRun.Verdict(true, MatchOutcome.Ongoing, 3, 2, 0));
