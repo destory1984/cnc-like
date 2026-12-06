@@ -15,6 +15,15 @@ namespace Game.Tests
         }
 
         [Test]
+        public void Shot_path_comes_from_the_shot_argument()
+        {
+            Assert.AreEqual("a b.png", SmokeRun.ParseShot(new[] { "CncLike.exe", "-smoke", "10", "-shot", "a b.png" }));
+            Assert.IsNull(SmokeRun.ParseShot(new[] { "-smoke", "10" }), "headless run takes no shot");
+            Assert.IsNull(SmokeRun.ParseShot(new[] { "-shot" }));
+            Assert.IsNull(SmokeRun.ParseShot(new[] { "-shot", "" }));
+        }
+
+        [Test]
         public void Passes_only_a_running_match_with_both_sides_standing()
         {
             Assert.IsTrue(SmokeRun.Verdict(true, MatchOutcome.Ongoing, 3, 2, 0));
