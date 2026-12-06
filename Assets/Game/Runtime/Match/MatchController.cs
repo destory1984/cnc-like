@@ -109,7 +109,7 @@ namespace Game
             Ended?.Invoke(result);
         }
 
-        static int Count(int team)
+        internal static int Count(int team)
         {
             int n = 0;
             foreach (var b in TeamState.Get(team).Buildings)
