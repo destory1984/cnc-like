@@ -57,6 +57,12 @@ namespace Game.Tests
                 }
             }
             finally { Time.timeScale = 1f; }
+            bool bad = groups.Any(g => g.units.Any(u =>
+            {
+                var off = u.transform.position - g.dest; off.y = 0f;
+                return u.Mover.IsMoving || off.magnitude >= arrive;
+            }));
+            if (bad) Debug.Log($"[jam] {TestContext.CurrentContext.Test.Name} after {t:0.0}s\n" + Dump(groups));
             foreach (var g in groups)
                 foreach (var u in g.units)
                 {
@@ -66,6 +72,20 @@ namespace Game.Tests
                         $"(heading to {ag.destination}, path {ag.pathStatus}, {ag.remainingDistance:0.0} m left, speed {ag.velocity.magnitude:0.00})");
                     Assert.Less(d.magnitude, arrive, $"{u.Def.id} stopped {d.magnitude:0.0} m from its goal at {u.transform.position} after {t:0.0}s");
                 }
+        }
+
+        /// <summary>Every unit's group, kind, position, speed and goal: what a jam looked like when the clock ran out.</summary>
+        static string Dump((List<Unit> units, Vector3 dest)[] groups)
+        {
+            var sb = new System.Text.StringBuilder();
+            for (int gi = 0; gi < groups.Length; gi++)
+                foreach (var u in groups[gi].units)
+                {
+                    var ag = u.GetComponent<UnityEngine.AI.NavMeshAgent>();
+                    sb.Append($"g{gi} {u.Def.id} pos {u.transform.position} moving {u.Mover.IsMoving} vel {ag.velocity.magnitude:0.00} " +
+                        $"to {ag.destination} prio {ag.avoidancePriority}").AppendLine();
+                }
+            return sb.ToString();
         }
 
         [UnityTest, Timeout(180000)]
