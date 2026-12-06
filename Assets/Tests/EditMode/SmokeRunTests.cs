@@ -17,11 +17,13 @@ namespace Game.Tests
         [Test]
         public void Passes_only_a_running_match_with_both_sides_standing()
         {
-            Assert.IsTrue(SmokeRun.Verdict(true, MatchOutcome.Ongoing, 3, 2));
-            Assert.IsFalse(SmokeRun.Verdict(false, MatchOutcome.Ongoing, 3, 2), "no referee");
-            Assert.IsFalse(SmokeRun.Verdict(true, MatchOutcome.Victory, 3, 2), "match already over");
-            Assert.IsFalse(SmokeRun.Verdict(true, MatchOutcome.Ongoing, 0, 2), "player has no buildings");
-            Assert.IsFalse(SmokeRun.Verdict(true, MatchOutcome.Ongoing, 3, 0), "AI has no buildings");
+            Assert.IsTrue(SmokeRun.Verdict(true, MatchOutcome.Ongoing, 3, 2, 0));
+            Assert.IsFalse(SmokeRun.Verdict(false, MatchOutcome.Ongoing, 3, 2, 0), "no referee");
+            Assert.IsFalse(SmokeRun.Verdict(true, MatchOutcome.Victory, 3, 2, 0), "match already over");
+            Assert.IsFalse(SmokeRun.Verdict(true, MatchOutcome.Ongoing, 0, 2, 0), "player has no buildings");
+            Assert.IsFalse(SmokeRun.Verdict(true, MatchOutcome.Ongoing, 3, 0, 0), "AI has no buildings");
+            // Plan 12 review: a build-only fault that throws without stopping the match (a null material) must fail too.
+            Assert.IsFalse(SmokeRun.Verdict(true, MatchOutcome.Ongoing, 3, 2, 1), "the game logged an exception or error");
         }
     }
 }
