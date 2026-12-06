@@ -97,6 +97,58 @@ namespace Game.Tests
         }
 
         [UnityTest]
+        public IEnumerator Parked_unit_gives_way_but_does_not_wander_off()
+        {
+            // Plan 11 run: friends passing one after another kept shoving the same tank; it ended 11 m from its spot.
+            var tank = TestData.Unit("tank");
+            var parked = UnitFactory.Spawn(tank, 0, new Vector3(0, 0, 4));
+            var column = new List<Unit>();
+            for (int i = 0; i < 8; i++) column.Add(UnitFactory.Spawn(tank, 0, new Vector3((i % 2) * 4f - 2f, 0, -8 - (i / 2) * 4.5f)));
+            yield return null;
+            var spot = parked.transform.position;
+            CommandController.IssueMove(column, new Vector3(0, 0, 22));
+            Time.timeScale = 4f;
+            float t = 0;
+            try
+            {
+                while (t < 60f && column.Any(u => u.Mover.IsMoving)) { t += Time.deltaTime; yield return null; }
+                // Pushed along by the crowd it may be; once the crowd has passed it walks back.
+                float after = 0f;
+                while (after < 20f && Flat(parked.transform.position - spot) > MoveRules.MaxGiveWayDrift + 1f) { after += Time.deltaTime; yield return null; }
+            }
+            finally { Time.timeScale = 1f; }
+            Assert.Less(Flat(parked.transform.position - spot), MoveRules.MaxGiveWayDrift + 1f, $"parked tank wandered to {parked.transform.position}");
+        }
+
+        [UnityTest]
+        public IEnumerator Unit_whose_spot_was_built_over_stops_walking_back()
+        {
+            // Plan 11 review: a walk-back ending at the edge of a rock counted as a success, so the unit
+            // set off again every 2 s forever, flickering IsMoving.
+            var u = UnitFactory.Spawn(TestData.Unit("rifle"), 0, new Vector3(10, 0, -15));
+            yield return null;
+            u.GetComponent<UnityEngine.AI.NavMeshAgent>().Warp(new Vector3(-10, 0, -15));
+            var rock = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            rock.transform.SetParent(arena.transform);
+            rock.transform.position = new Vector3(10, 1.5f, -15);
+            rock.transform.localScale = new Vector3(14, 3, 14);
+            arena.GetComponent<Unity.AI.Navigation.NavMeshSurface>().BuildNavMesh();
+            Time.timeScale = 2f;
+            float t = 0, movingLate = 0;
+            try
+            {
+                while (t < 20f)
+                {
+                    t += Time.deltaTime;
+                    if (t > 12f && u.Mover.IsMoving) movingLate += Time.deltaTime;
+                    yield return null;
+                }
+            }
+            finally { Time.timeScale = 1f; }
+            Assert.AreEqual(0f, movingLate, $"still setting off at {u.transform.position}");
+        }
+
+        [UnityTest]
         public IEnumerator Air_unit_flies_over_wall_at_fly_height()
         {
             var def = TestUnits.Def(air: true, speed: 9f);
