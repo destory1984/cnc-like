@@ -121,6 +121,34 @@ namespace Game.Tests
         }
 
         [UnityTest]
+        public IEnumerator Unit_whose_spot_was_built_over_stops_walking_back()
+        {
+            // Plan 11 review: a walk-back ending at the edge of a rock counted as a success, so the unit
+            // set off again every 2 s forever, flickering IsMoving.
+            var u = UnitFactory.Spawn(TestData.Unit("rifle"), 0, new Vector3(10, 0, -15));
+            yield return null;
+            u.GetComponent<UnityEngine.AI.NavMeshAgent>().Warp(new Vector3(-10, 0, -15));
+            var rock = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            rock.transform.SetParent(arena.transform);
+            rock.transform.position = new Vector3(10, 1.5f, -15);
+            rock.transform.localScale = new Vector3(14, 3, 14);
+            arena.GetComponent<Unity.AI.Navigation.NavMeshSurface>().BuildNavMesh();
+            Time.timeScale = 2f;
+            float t = 0, movingLate = 0;
+            try
+            {
+                while (t < 20f)
+                {
+                    t += Time.deltaTime;
+                    if (t > 12f && u.Mover.IsMoving) movingLate += Time.deltaTime;
+                    yield return null;
+                }
+            }
+            finally { Time.timeScale = 1f; }
+            Assert.AreEqual(0f, movingLate, $"still setting off at {u.transform.position}");
+        }
+
+        [UnityTest]
         public IEnumerator Air_unit_flies_over_wall_at_fly_height()
         {
             var def = TestUnits.Def(air: true, speed: 9f);

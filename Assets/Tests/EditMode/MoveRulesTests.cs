@@ -14,5 +14,13 @@ namespace Game.Tests
             Assert.IsFalse(MoveRules.ShouldSettle(6.5f, 10), "never further than 6 m");
             Assert.IsTrue(MoveRules.ShouldSettle(5.9f, 10));
         }
+
+        [Test]
+        public void Driving_fast_excuses_no_progress_only_far_from_the_goal()
+        {
+            Assert.IsTrue(MoveRules.DrivingFreely(20f, 5f, 5f), "a detour around a wall");
+            Assert.IsFalse(MoveRules.DrivingFreely(20f, 1f, 5f), "slow: may be stuck");
+            Assert.IsFalse(MoveRules.DrivingFreely(3.2f, 5f, 5f), "plan 11 run: a tank circled 3.2 m from its goal at full speed for 75 s");
+        }
     }
 }

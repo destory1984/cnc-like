@@ -11,8 +11,6 @@ namespace Game
         const float StuckSeconds = 1.5f;
         /// <summary>Getting this much closer to the goal counts as progress; jostling in place does not.</summary>
         const float ProgressStep = 0.3f;
-        /// <summary>Moving faster than this share of top speed counts as driving freely.</summary>
-        const float FreeSpeedShare = 0.5f;
         /// <summary>A stuck mover asks idle friends this close in front of it to step aside...</summary>
         const float ShoveReach = 2.5f;
         /// <summary>A unit giving way passes the shove on at most this many times, then stays where it is.</summary>
@@ -109,7 +107,14 @@ namespace Game
         void Finish()
         {
             if (!givingWay && !returning) spot = transform.position;
-            if (returning) returnFails = 0;
+            if (returning)
+            {
+                returnFails = 0;
+                // Ended short of the spot (built over, or walled off): this is as close as it gets.
+                Vector3 off = transform.position - spot;
+                off.y = 0f;
+                if (off.magnitude > MoveRules.MaxGiveWayDrift) spot = transform.position;
+            }
             Halt();
         }
 
@@ -137,7 +142,7 @@ namespace Game
                 return;
             }
             // A unit still driving freely is not stuck, only taking a detour (around a wall the straight line grows).
-            if (dist < bestDist - ProgressStep || agent.velocity.magnitude > agent.speed * FreeSpeedShare) { bestDist = dist; slowTime = 0f; }
+            if (dist < bestDist - ProgressStep || MoveRules.DrivingFreely(dist, agent.velocity.magnitude, agent.speed)) { bestDist = dist; slowTime = 0f; }
             else slowTime += Time.deltaTime;
             if (slowTime < StuckSeconds) return;
             // Walking back may shove like any move, but only a few times: two units walking back into each other's
@@ -145,6 +150,7 @@ namespace Game
             if (returning && ++returnFails > ReturnTries)
             {
                 spot = transform.position;
+                returnFails = 0;
                 returning = false;
                 Halt();
                 return;
