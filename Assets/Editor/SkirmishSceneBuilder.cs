@@ -47,6 +47,7 @@ namespace Game.EditorTools
 
             game.AddComponent<MatchController>().localTeam = 0;
             game.AddComponent<MatchEndScreen>();
+            game.AddComponent<SmokeRun>();
 
             var ai = game.AddComponent<AiController>();
             ai.team = 1;
